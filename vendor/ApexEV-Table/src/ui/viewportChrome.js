@@ -25,7 +25,14 @@ export function syncTableViewportChrome($) {
   root.style.setProperty('--dock-max', `min(540px, calc(100vw - 16px))`);
 
   const narrow = window.innerWidth <= 720 || vh <= 760;
+  const dockTight = feltMax < 300 || chrome / vh > 0.48;
+  const feltTight = feltMax < 340;
   document.body.classList.toggle('table-viewport-narrow', narrow);
+  document.body.classList.toggle('table-dock-tight', dockTight);
+  document.body.classList.toggle('table-felt-tight', feltTight);
+
+  const hist = $('handHistoryPanel');
+  if (dockTight && hist?.open) hist.open = false;
 }
 
 export function installTableViewportObservers($, { onResize } = {}) {

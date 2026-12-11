@@ -123,7 +123,9 @@ export function renderTable(ctx) {
   $('board').innerHTML = boardCards.map(c => cardMarkup(c)).join('');
 
   const felt = $('felt');
-  const compact = isCompactTableViewport();
+  const compact =
+    isCompactTableViewport() ||
+    (typeof document !== 'undefined' && document.body?.classList?.contains('table-felt-tight'));
   felt.classList.toggle('felt--compact', compact);
   felt._fxIntensity = effectsCtx?.intensity || 'high';
   updatePotStackVisual($('potStack'), view.pot, view.bb);

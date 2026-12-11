@@ -1,46 +1,46 @@
 /** Mobile / portrait: assentos na borda; centro livre para pot e board. */
 export const SEAT_XY_6_COMPACT = [
-  { x: 50, y: 92 },
-  { x: 3, y: 72 },
-  { x: 3, y: 40 },
-  { x: 50, y: 5 },
-  { x: 97, y: 40 },
-  { x: 97, y: 72 }
+  { x: 50, y: 90 },
+  { x: 13, y: 74 },
+  { x: 13, y: 42 },
+  { x: 50, y: 10 },
+  { x: 87, y: 42 },
+  { x: 87, y: 74 }
 ];
 
 /** 6-max estilo arena: herói embaixo, vilão principal no topo. */
 export const SEAT_XY_6 = [
-  { x: 50, y: 91 },
-  { x: 11, y: 72 },
-  { x: 7, y: 38 },
-  { x: 50, y: 5 },
-  { x: 93, y: 38 },
-  { x: 89, y: 72 }
+  { x: 50, y: 90 },
+  { x: 14, y: 72 },
+  { x: 12, y: 40 },
+  { x: 50, y: 10 },
+  { x: 88, y: 40 },
+  { x: 86, y: 72 }
 ];
 
 /** 9-max arena: herói baixo, dois no topo. */
 export const SEAT_XY_9 = [
-  { x: 50, y: 93 },
-  { x: 13, y: 82 },
-  { x: 5, y: 58 },
-  { x: 8, y: 28 },
-  { x: 36, y: 5 },
-  { x: 64, y: 5 },
-  { x: 92, y: 28 },
-  { x: 95, y: 58 },
-  { x: 87, y: 82 }
+  { x: 50, y: 91 },
+  { x: 15, y: 80 },
+  { x: 10, y: 56 },
+  { x: 12, y: 30 },
+  { x: 36, y: 10 },
+  { x: 64, y: 10 },
+  { x: 88, y: 30 },
+  { x: 90, y: 56 },
+  { x: 85, y: 80 }
 ];
 
 export const SEAT_XY_9_COMPACT = [
-  { x: 50, y: 93 },
-  { x: 10, y: 82 },
-  { x: 2, y: 60 },
-  { x: 2, y: 34 },
-  { x: 28, y: 5 },
-  { x: 72, y: 5 },
-  { x: 98, y: 34 },
-  { x: 98, y: 60 },
-  { x: 90, y: 82 }
+  { x: 50, y: 91 },
+  { x: 14, y: 80 },
+  { x: 10, y: 58 },
+  { x: 10, y: 36 },
+  { x: 32, y: 10 },
+  { x: 68, y: 10 },
+  { x: 90, y: 36 },
+  { x: 90, y: 58 },
+  { x: 86, y: 80 }
 ];
 
 export function isCompactTableViewport() {
