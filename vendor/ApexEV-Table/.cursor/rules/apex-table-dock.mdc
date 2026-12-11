@@ -1,0 +1,16 @@
+---
+description: Dock de apostas e action rail — regras para agentes
+globs: src/ui/**,styles/table*.css,index.html
+alwaysApply: false
+---
+
+# Dock e action rail
+
+- Presets: única lógica em `src/ui/betPresets.js`; testes em `tests/betPresets.test.mjs`.
+- Dock orchestration: `src/ui/betSizingController.js` — não re-expandir `app.js` com slider/presets.
+- Coach/bots sizing: só `raiseToFromHint` (`botSizing.js`); coach chama `setRaiseTo` antes de `heroAct`.
+- Não duplicar listas Min/Pot/3× em `app.js` — usar `buildBetPresetItems` / `buildBetRailPresetItems`.
+- `syncPresetHighlight` deve tratar `.raise-preset-btn` e `.rail-preset-btn` com o mesmo `data-preset-value`.
+- Label do raise: `formatRaiseActionLabel` em `raiseButtonLabel.js` (mesa + `updateRaiseButtonLabel`).
+- Com `body.table-ref`, `pokerDockTheme.js` não define `--dock-btn-h` inline.
+- Novos controles de aposta: `data-testid` para Playwright.

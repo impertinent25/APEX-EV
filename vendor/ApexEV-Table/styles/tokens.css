@@ -1,0 +1,52 @@
+/* ApexEV Coach + VFX da mesa — ver docs/DESIGN-ALINHAMENTO-APEXEV.md */
+:root {
+  --bg: #090b0f;
+  --bg-glow: #122128;
+  --surface-1: #11151c;
+  --surface-2: #181e29;
+  --surface-3: #1f2735;
+  --rail: #4a2f1a;
+  --rail-deep: #2d1810;
+  --felt: #1b7650;
+  --felt-deep: #0d4a30;
+  --text: #f1f5f9;
+  --muted: #8492a6;
+  --text-caption: 0.72rem;
+  --text-label: 0.82rem;
+  --text-title: 1rem;
+  --accent: #2dd4bf;
+  --accent-bright: #34d399;
+  --accent-ink: #042f2e;
+  --accent-glow: rgba(45, 212, 191, 0.28);
+  --accent-glow-soft: rgba(45, 212, 191, 0.12);
+  --gold: #e8b923;
+  --gold-bright: #fde047;
+  --gold-dim: #a67c00;
+  --border: #1f2735;
+  --dock: #0d1118;
+  --act-fold: #2563eb;
+  --act-call: #16a34a;
+  --act-raise: #dc2626;
+  --act-allin: #991b1b;
+  /* Halos / partículas (intensidade dos efeitos “tops”) */
+  --fx-felt-halo: rgba(34, 197, 94, 0.16);
+  --fx-felt-halo-deep: rgba(34, 197, 94, 0.08);
+  --fx-teal-ring: rgba(45, 212, 191, 0.35);
+  --fx-teal-ring-soft: rgba(45, 212, 191, 0.14);
+  --fx-gold-glow: rgba(253, 224, 71, 0.45);
+  --fx-pot-text: rgba(253, 224, 71, 0.32);
+  --font-ui: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --sidebar-w: 240px;
+  --lobby-min-w: 1280px;
+  --topbar-blur: rgba(20, 24, 32, 0.94);
+}

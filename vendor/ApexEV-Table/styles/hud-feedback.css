@@ -1,0 +1,52 @@
+/* Feedback de clique + brilho raro em HUD “premium” */
+.hud-flash {
+  animation: hudClickGlow 0.32s ease-out;
+}
+@keyframes hudClickGlow {
+  0% {
+    filter: brightness(1.12);
+    box-shadow: 0 0 0 0 var(--accent-glow-soft);
+  }
+  55% {
+    filter: brightness(1.06);
+    box-shadow: 0 0 14px var(--accent-glow-soft);
+  }
+  100% {
+    filter: brightness(1);
+  }
+}
+.action-bar button.hud-flash,
+.btn-seat.hud-flash {
+  transform: scale(0.98);
+  transition: transform 0.12s ease;
+}
+
+.hud-valuable {
+  position: relative;
+}
+.hud-shimmer {
+  animation: valuableEdgeShimmer 1.35s ease-in-out;
+}
+@keyframes valuableEdgeShimmer {
+  0%, 100% {
+    box-shadow: inherit;
+    filter: none;
+  }
+  45%, 55% {
+    box-shadow:
+      0 0 10px var(--fx-gold-glow),
+      0 0 0 1px var(--fx-teal-ring-soft);
+    filter: brightness(1.04);
+  }
+}
+.pot-val.hud-shimmer {
+  text-shadow:
+    0 0 18px var(--fx-pot-text),
+    0 0 8px var(--accent-glow-soft);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-flash,
+  .hud-shimmer {
+    animation: none !important;
+  }
+}

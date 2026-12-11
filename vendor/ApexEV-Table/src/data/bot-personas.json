@@ -1,0 +1,104 @@
+{
+  "rosters": {
+    "balanced": { "beginner": 2, "intermediate": 2, "professional": 1 },
+    "hard": { "beginner": 0, "intermediate": 2, "professional": 3 }
+  },
+  "archetypes": {
+    "calling_station": {
+      "tier": "beginner",
+      "shortTag": "Fish",
+      "adviceTrust": 0.32,
+      "iterationsPreflop": 500,
+      "iterationsPostflop": 700,
+      "preflopLooseness": 0.22,
+      "callVsFold": 0.55,
+      "raiseVsCall": 0.08,
+      "sizingNoise": 0.35,
+      "bluffFreq": 0.05
+    },
+    "lucky_donk": {
+      "tier": "beginner",
+      "shortTag": "Donk",
+      "adviceTrust": 0.28,
+      "iterationsPreflop": 450,
+      "iterationsPostflop": 650,
+      "preflopLooseness": 0.28,
+      "callVsFold": 0.4,
+      "raiseVsCall": 0.2,
+      "sizingNoise": 0.45,
+      "bluffFreq": 0.12
+    },
+    "tight_passive": {
+      "tier": "beginner",
+      "shortTag": "Nit",
+      "adviceTrust": 0.45,
+      "iterationsPreflop": 600,
+      "iterationsPostflop": 800,
+      "preflopLooseness": -0.08,
+      "callVsFold": 0.35,
+      "raiseVsCall": 0.05,
+      "sizingNoise": 0.25,
+      "bluffFreq": 0.02
+    },
+    "abc_reg": {
+      "tier": "intermediate",
+      "shortTag": "Reg",
+      "adviceTrust": 0.76,
+      "iterationsPreflop": 900,
+      "iterationsPostflop": 1400,
+      "preflopLooseness": 0.02,
+      "callVsFold": 0.2,
+      "raiseVsCall": 0.1,
+      "sizingNoise": 0.12,
+      "bluffFreq": 0.08
+    },
+    "fit_or_fold": {
+      "tier": "intermediate",
+      "shortTag": "Fit",
+      "adviceTrust": 0.75,
+      "iterationsPreflop": 850,
+      "iterationsPostflop": 1300,
+      "preflopLooseness": -0.02,
+      "callVsFold": 0.12,
+      "raiseVsCall": 0.14,
+      "sizingNoise": 0.1,
+      "bluffFreq": 0.06
+    },
+    "lag_light": {
+      "tier": "intermediate",
+      "shortTag": "LAG",
+      "adviceTrust": 0.74,
+      "iterationsPreflop": 950,
+      "iterationsPostflop": 1500,
+      "preflopLooseness": 0.05,
+      "callVsFold": 0.12,
+      "raiseVsCall": 0.16,
+      "sizingNoise": 0.18,
+      "bluffFreq": 0.14
+    },
+    "tag_pro": {
+      "tier": "professional",
+      "shortTag": "TAG",
+      "adviceTrust": 0.94,
+      "iterationsPreflop": 1100,
+      "iterationsPostflop": 1800,
+      "preflopLooseness": -0.07,
+      "callVsFold": 0.02,
+      "raiseVsCall": 0.02,
+      "sizingNoise": 0.06,
+      "bluffFreq": 0.04
+    },
+    "gto_solver": {
+      "tier": "professional",
+      "shortTag": "GTO",
+      "adviceTrust": 0.98,
+      "iterationsPreflop": 1200,
+      "iterationsPostflop": 2000,
+      "preflopLooseness": -0.09,
+      "callVsFold": 0.01,
+      "raiseVsCall": 0.01,
+      "sizingNoise": 0.04,
+      "bluffFreq": 0.05
+    }
+  }
+}

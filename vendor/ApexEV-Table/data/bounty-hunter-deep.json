@@ -1,0 +1,14 @@
+{
+  "label": "Bounty Hunter Deep",
+  "startingStack": 3000,
+  "bountyPerPlayer": 750,
+  "levels": [
+    { "sb": 10, "bb": 20, "hands": 12 },
+    { "sb": 15, "bb": 30, "hands": 12 },
+    { "sb": 25, "bb": 50, "hands": 10 },
+    { "sb": 40, "bb": 80, "hands": 10 },
+    { "sb": 60, "bb": 120, "hands": 8 },
+    { "sb": 100, "bb": 200, "hands": 8 },
+    { "sb": 150, "bb": 300, "hands": 999 }
+  ]
+}

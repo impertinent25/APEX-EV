@@ -1,0 +1,148 @@
+.btn-seat {
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 10px 20px;
+  font-weight: 800;
+  font-size: 0.85rem;
+  cursor: pointer;
+  white-space: nowrap;
+  background: linear-gradient(180deg, #f5d047, var(--gold-dim));
+  color: #1a1200;
+}
+.btn-seat:hover { filter: brightness(1.08); }
+.btn-seat-sm { padding: 8px 16px; font-size: 0.8rem; }
+.btn-seat-ghost {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.btn-leave {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--muted);
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 0.76rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.btn-leave:hover {
+  color: var(--text);
+  border-color: #475569;
+}
+.btn-icon {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+.text-caption { font-size: var(--text-caption); color: var(--muted); }
+.text-label { font-size: var(--text-label); }
+.text-title { font-size: var(--text-title); font-weight: 700; }
+.lobby-tab:focus-visible,
+.pill-btn:focus-visible,
+.tab:focus-visible,
+.seg-btn:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.btn-seat:focus-visible {
+  outline-color: var(--gold-dim);
+}
+.control-label {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  font-weight: 700;
+  display: block;
+  margin-bottom: 6px;
+}
+.pill-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.pill-btn {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: #b4c0d0;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: border-color 0.13s ease, color 0.13s ease, background 0.13s ease;
+}
+.pill-btn:hover {
+  border-color: #475569;
+  color: #fff;
+}
+.pill-btn.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.pcard {
+  position: relative;
+  width: 36px; height: 50px; border-radius: 8px;
+  background: linear-gradient(160deg, #ffffff 0%, #f1f5f9 100%);
+  line-height: 1; font-weight: 800;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  overflow: hidden;
+}
+.pcard::before {
+  content: '';
+  position: absolute; inset: 2px;
+  border-radius: 6px;
+  border: 1px solid rgba(15, 23, 42, 0.04);
+  pointer-events: none;
+}
+.pcard-lg { width: 62px; height: 86px; border-radius: 10px; font-size: 1.2rem; }
+.pcard-corner {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  line-height: 1.05;
+  z-index: 2;
+}
+.pcard-tl { left: 4px; top: 3px; }
+.pcard-br { right: 4px; bottom: 3px; transform: rotate(180deg); }
+.pcard-lg .pcard-tl { left: 6px; top: 5px; }
+.pcard-lg .pcard-br { right: 6px; bottom: 5px; }
+.pcard-rank { font-size: 0.72rem; letter-spacing: -0.02em; }
+.pcard-lg .pcard-rank { font-size: 1rem; }
+.pcard-suit { font-size: 0.62rem; line-height: 0.95; }
+.pcard-lg .pcard-suit { font-size: 0.9rem; }
+.pcard-pip {
+  position: absolute;
+  left: 50%; top: 54%;
+  transform: translate(-50%, -50%);
+  font-size: 1.35rem;
+  opacity: 0.14;
+  pointer-events: none;
+  z-index: 1;
+}
+.pcard-lg .pcard-pip { font-size: 2rem; opacity: 0.16; }
+.suit-h, .suit-d { color: #dc2626; }
+.suit-c, .suit-s { color: #111827; }
+body.four-color .suit-d { color: #2563eb; }
+body.four-color .suit-c { color: #16a34a; }
+.pcard-back {
+  background:
+    radial-gradient(circle at 50% 35%, #2d4a7a, #152a4a 70%),
+    repeating-linear-gradient(135deg, rgba(255,255,255,0.04) 0 3px, transparent 3px 6px);
+  border: 2px solid rgba(248, 250, 252, 0.85);
+  box-shadow:
+    0 0 12px rgba(56, 189, 248, 0.12),
+    0 4px 10px rgba(0,0,0,0.45);
+}
+.pcard-back::after {
+  content: '♠';
+  position: absolute;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 0.85rem;
+  color: rgba(191, 219, 254, 0.35);
+}
+.pcard-lg.pcard-back::after { font-size: 1.2rem; }
+.hidden { display: none !important; }
+.muted { color: var(--muted); font-size: 0.82rem; }

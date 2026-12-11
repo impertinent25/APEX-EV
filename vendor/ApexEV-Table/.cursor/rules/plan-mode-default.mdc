@@ -1,0 +1,11 @@
+---
+description: Plan mode como padrão no ApexEV-Table
+alwaysApply: true
+---
+
+# Plan mode como padrão
+
+1. Trate cada tarefa de implementação como **Plan primeiro**: pesquisar o código, clarificar requisitos, escrever o plano e to-dos antes de editar arquivos.
+2. Só execute o plano depois que o usuário revisar e pedir explicitamente (**Build**, "implementa", "pode codar", "continue", etc.).
+3. Exceção: correções triviais de uma linha que o usuário pedir como "rápido" podem ir direto ao Agent.
+4. Antes da mesa/dock: leia [`docs/GUIA-AGENTES-APEX-TABLE.md`](../docs/GUIA-AGENTES-APEX-TABLE.md).

@@ -1,0 +1,11 @@
+{
+  "levels": [
+    { "sb": 10, "bb": 20, "hands": 8 },
+    { "sb": 15, "bb": 30, "hands": 8 },
+    { "sb": 25, "bb": 50, "hands": 8 },
+    { "sb": 50, "bb": 100, "hands": 8 },
+    { "sb": 75, "bb": 150, "hands": 8 },
+    { "sb": 100, "bb": 200, "hands": 999 }
+  ],
+  "startingStack": 1500
+}

@@ -1,27 +1,32 @@
 # ApexEV — Poker MTT Coach
 
-Matriz GTO pré-flop (6–9 max), ICM, PKO/Mystery e modo treino. Site estático (sem build em produção).
+Hub **mesa + matriz GTO** num site só: play money, bots e treino MTT.
+
+## Link para amigos
+
+- **https://poker-mtt-coach.vercel.app/** — hub com **Jogar na mesa** (`/table/`) e **Matriz GTO** (`/coach/`)
 
 ## Local
 
 ```bash
 npm install   # sem dependências de runtime; só Node para dev/teste
-npm start     # ou ABRIR-APEXEV.bat → http://127.0.0.1:4373
+npm start     # coach standalone → http://127.0.0.1:4373
 npm test
+npm run build # dist-unified/ (hub + coach + table + apexev)
 ```
+
+Mesa com servidor (WS / salas online): [`../Jogos/ApexEV-Table`](../Jogos/ApexEV-Table) → `ABRIR-APEXEV-TABLE.bat` ou `ABRIR-APEXEV-TABLE-ONLINE.bat` (porta 4383).
 
 ## Deploy (Vercel)
 
 - **Produção:** https://poker-mtt-coach.vercel.app
-- Projeto Vercel: `poker-mtt-coach` (deploy manual ou via push no GitHub)
+- Build: `node tools/build-unified-web.mjs` (`vercel.json` → `dist-unified/`)
+- Cópia da mesa para CI: `vendor/ApexEV-Table/` (sincronizada no build a partir de `Jogos/ApexEV-Table` quando existir)
 
 ```bash
+npm run build
 npx vercel --prod --yes
 ```
-
-## Mesa NLHE (bots)
-
-Cliente separado: [`../Jogos/ApexEV-Table`](../Jogos/ApexEV-Table) (porta 4383, consome `/apexev/` deste engine).
 
 ## GitHub
 

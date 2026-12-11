@@ -1,0 +1,13 @@
+{
+  "label": "Bounty Hunter Turbo",
+  "startingStack": 1500,
+  "bountyPerPlayer": 375,
+  "levels": [
+    { "sb": 10, "bb": 20, "hands": 5 },
+    { "sb": 15, "bb": 30, "hands": 5 },
+    { "sb": 25, "bb": 50, "hands": 5 },
+    { "sb": 50, "bb": 100, "hands": 5 },
+    { "sb": 75, "bb": 150, "hands": 5 },
+    { "sb": 100, "bb": 200, "hands": 999 }
+  ]
+}

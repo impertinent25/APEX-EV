@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Apex Poker — NLHE cash, SNG e Bounty Hunter." />
+  <title>Apex Poker</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="screen-lobby" class="screen active">
+    <div class="app-layout">
+      <aside class="sidebar">
+        <div class="sidebar-brand">
+          <div class="logo-mark">♠</div>
+          <div>
+            <div class="logo">APEX <span class="ev-glow">POKER</span></div>
+            <p class="muted">Play money</p>
+          </div>
+        </div>
+        <div class="sidebar-balance hud-valuable">
+          <span class="muted">Saldo</span><br />
+          <strong id="lobbyBank">$50.000</strong>
+        </div>
+        <div class="session-stats-card hud-valuable" id="lobbySessionStatsCard" aria-live="polite">
+          <span class="control-label text-label">Sessão</span>
+          <div class="session-stats-row">
+            <div class="session-stat"><strong id="sessionStatHands">0</strong><span class="muted">mãos</span></div>
+            <div class="session-stat"><strong id="sessionStatWins">0</strong><span class="muted">vitórias</span></div>
+            <div class="session-stat"><strong id="sessionStatPct">—</strong><span class="muted">win</span></div>
+          </div>
+          <p class="sr-only" id="lobbySessionStats">Nenhuma mão nesta sessão ainda</p>
+        </div>
+        <div class="sidebar-avatar">
+          <div class="avatar-circle">YOU</div>
+          <div>
+            <strong>You</strong>
+            <div class="muted">Jogador local</div>
+          </div>
+        </div>
+        <div class="friends-card" data-testid="friends-card">
+          <strong>Sala com amigos</strong>
+          <p class="muted friends-card-hint">Replay, mesa local ou <strong>sala online</strong> (<code>?room=</code>).</p>
+          <button type="button" class="btn-seat btn-seat-sm" id="btnCreateOnlineRoom" data-testid="btn-create-online-room">Criar sala online</button>
+          <button type="button" class="btn-seat btn-seat-sm btn-seat-ghost" id="btnCopyOnlineRoom" data-testid="btn-copy-online-room" disabled>Copiar link da sala</button>
+          <button type="button" class="btn-seat btn-seat-sm hidden" id="btnOnlineStart" data-testid="btn-online-start">Iniciar mão (host)</button>
+          <p class="muted text-label hidden" id="onlineRoomLine" data-testid="online-room-line"></p>
+          <div class="online-seat-pick hidden" id="onlineSeatPick" data-testid="online-seat-pick">
+            <span class="text-label muted">Assento:</span>
+            <button type="button" class="btn-seat btn-seat-sm btn-seat-ghost" data-online-seat="0">S1</button>
+            <button type="button" class="btn-seat btn-seat-sm btn-seat-ghost" data-online-seat="1">S2</button>
+            <button type="button" class="btn-seat btn-seat-sm btn-seat-ghost" data-online-seat="2">S3</button>
+            <button type="button" class="btn-seat btn-seat-sm btn-seat-ghost" data-online-seat="3">S4</button>
+            <button type="button" class="btn-seat btn-seat-sm btn-seat-ghost" data-online-seat="4">S5</button>
+            <button type="button" class="btn-seat btn-seat-sm btn-seat-ghost" data-online-seat="5">S6</button>
+          </div>
+          <button type="button" class="btn-seat btn-seat-sm" id="btnWatchLastReplay" data-testid="btn-watch-last-replay" disabled>Assistir última mão</button>
+          <button type="button" class="btn-seat btn-seat-sm btn-seat-ghost" id="btnExportLastReplay" data-testid="btn-export-last-replay" disabled>Exportar JSON</button>
+          <button type="button" class="btn-seat btn-seat-sm btn-seat-ghost" id="btnCopyReplayLink" data-testid="btn-copy-replay-link" disabled>Copiar link do replay</button>
+          <button type="button" class="btn-seat btn-seat-sm btn-seat-ghost" id="btnCopyTableLink" data-testid="btn-copy-table-link">Copiar link desta mesa</button>
+          <button type="button" class="btn-seat btn-seat-sm btn-seat-ghost" id="btnImportReplay">Importar replay…</button>
+          <input type="file" id="replayFileInput" accept="application/json,.json" class="sr-only" tabindex="-1" aria-hidden="true" />
+        </div>
+        <div class="felt-theme-card" aria-labelledby="felt-theme-heading">
+          <span class="control-label" id="felt-theme-heading">Felt da mesa</span>
+          <div class="felt-theme-picker" role="group" aria-label="Pré-visualização do felt">
+            <button type="button" class="felt-swatch active" data-felt-theme="classic" data-testid="felt-theme-classic" aria-pressed="true" title="Verde clássico">
+              <span class="felt-swatch-chip felt-swatch-classic" aria-hidden="true"></span>
+              <span class="felt-swatch-label">Verde</span>
+            </button>
+            <button type="button" class="felt-swatch" data-felt-theme="blue" data-testid="felt-theme-blue" aria-pressed="false" title="Felt azul">
+              <span class="felt-swatch-chip felt-swatch-blue" aria-hidden="true"></span>
+              <span class="felt-swatch-label">Azul</span>
+            </button>
+            <button type="button" class="felt-swatch" data-felt-theme="charcoal" data-testid="felt-theme-charcoal" aria-pressed="false" title="Felt charcoal">
+              <span class="felt-swatch-chip felt-swatch-charcoal" aria-hidden="true"></span>
+              <span class="felt-swatch-label">Cinza</span>
+            </button>
+          </div>
+        </div>
+        <div class="sidebar-actions">
+          <button type="button" id="btnOpenSettings">Configurações</button>
+        </div>
+      </aside>
+      <main class="main-lobby">
+        <div class="lobby-chrome" data-testid="lobby-visual-chrome">
+        <header class="lobby-topbar">
+          <div class="lobby-topbar-inner">
+            <div class="lobby-topbar-copy">
+              <h1 class="text-title">Lobby</h1>
+              <p class="muted text-label" id="lobbySubtitle">Escolha uma mesa e clique em Sentar</p>
+            </div>
+            <a
+              href="/coach/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="coach-external-link btn-seat btn-seat-sm btn-seat-ghost"
+              data-testid="link-apexev-coach"
+            >Apex <span class="ev-glow">EV</span> Coach</a>
+          </div>
+        </header>
+        <nav class="lobby-tabs-nav" role="tablist" aria-label="Modos de jogo">
+          <div class="coach-tabs lobby-mode-tabs">
+            <button type="button" class="lobby-tab tab active" id="tab-cash" data-tab="cash" role="tab" aria-selected="true" aria-controls="lobby-panel">Cash</button>
+            <button type="button" class="lobby-tab tab" id="tab-rush" data-tab="rush" role="tab" aria-selected="false" aria-controls="lobby-panel">Zone / Rush</button>
+            <button type="button" class="lobby-tab tab" id="tab-sng" data-tab="sng" role="tab" aria-selected="false" aria-controls="lobby-panel">Sit &amp; Go</button>
+            <button type="button" class="lobby-tab tab" id="tab-bounty" data-tab="bounty" role="tab" aria-selected="false" aria-controls="lobby-panel">Bounty Hunter</button>
+          </div>
+        </nav>
+        </div>
+        <div class="lobby-toolbar" id="lobby-panel" role="tabpanel" aria-labelledby="tab-cash">
+          <div>
+            <label class="control-label text-label">Assentos</label>
+            <div class="pill-row" id="lobbySeats" role="group" aria-label="Tamanho da mesa">
+              <button type="button" class="pill-btn active" data-seats="6">6-max</button>
+              <button type="button" class="pill-btn" data-seats="9">9-max</button>
+            </div>
+          </div>
+          <div class="lobby-format-block" id="lobbyCashFormat">
+            <label class="control-label text-label">Formato cash</label>
+            <div class="pill-row" id="lobbyFormat" role="group" aria-label="Variante cash">
+              <button type="button" class="pill-btn active" data-format="classic">Hold'em</button>
+              <button type="button" class="pill-btn" data-format="pko">PKO</button>
+              <button type="button" class="pill-btn" data-format="mystery">Mystery</button>
+            </div>
+            <div id="lobbyBountyWrap" class="hidden">
+              <label class="control-label text-label">Cobertura bounty</label>
+              <div class="pill-row" id="lobbyCoverage" role="group" aria-label="Cobertura PKO">
+                <button type="button" class="pill-btn active" data-coverage="symmetric">Padrão</button>
+                <button type="button" class="pill-btn" data-coverage="covering">Aggressor</button>
+                <button type="button" class="pill-btn" data-coverage="covered">Coberto</button>
+              </div>
+            </div>
+          </div>
+          <div class="lobby-bot-mix" id="lobbyBotMixWrap">
+            <label class="control-label text-label">Bots na mesa</label>
+            <div class="pill-row" id="lobbyBotMix" role="group" aria-label="Dificuldade dos bots">
+              <button type="button" class="pill-btn active" data-botmix="balanced" data-testid="lobby-botmix-balanced">Padrão</button>
+              <button type="button" class="pill-btn" data-botmix="hard" data-testid="lobby-botmix-hard">Dura</button>
+            </div>
+          </div>
+          <div class="lobby-stakes-filter" id="lobbyStakesFilter">
+            <label class="control-label text-label">Stakes</label>
+            <div class="pill-row" role="group" aria-label="Filtro de stakes">
+              <button type="button" class="pill-btn active" data-stake="all">Todas</button>
+              <button type="button" class="pill-btn" data-stake="micro">Micro</button>
+              <button type="button" class="pill-btn" data-stake="low">Baixa</button>
+              <button type="button" class="pill-btn" data-stake="mid">Média</button>
+            </div>
+          </div>
+          <div class="lobby-search" id="lobbySearchWrap">
+            <label class="control-label text-label" for="lobbySearchInput">Buscar mesa</label>
+            <input type="search" id="lobbySearchInput" class="lobby-search-input" placeholder="Cash, SNG, PKO…" autocomplete="off" />
+          </div>
+        </div>
+        <div id="lobbyFeatured" class="lobby-featured-wrap hidden" aria-live="polite"></div>
+        <div class="table-list-wrap">
+          <table class="table-list">
+            <thead>
+              <tr>
+                <th class="text-label">Mesa</th>
+                <th class="text-label">Stakes</th>
+                <th class="text-label">Blinds</th>
+                <th class="text-label">Buy-in</th>
+                <th class="text-label">Jogadores</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="lobbyTableBody"></tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+    <button type="button" class="hidden" id="btnCash" aria-hidden="true">Cash</button>
+    <button type="button" class="hidden" id="btnSng" aria-hidden="true">Sng</button>
+    <button type="button" class="hidden" id="btnBountyTurbo" aria-hidden="true">Turbo</button>
+    <button type="button" class="hidden" id="btnBountyDeep" aria-hidden="true">Deep</button>
+  </div>
+
+  <div id="settingsPanel" class="settings-panel hidden" aria-hidden="true">
+    <div class="settings-card panel-surface">
+      <h2>Configurações</h2>
+      <section class="settings-section" aria-labelledby="settings-heading-som">
+        <h3 class="control-label" id="settings-heading-som">Som</h3>
+        <label><input type="checkbox" id="soundOn" checked /> Ativar som</label>
+        <label>Volume
+          <input type="range" id="masterVolume" min="0" max="100" value="85" />
+        </label>
+        <label>Intensidade efeitos
+          <select id="fxIntensity">
+            <option value="low">Baixa</option>
+            <option value="med">Média</option>
+            <option value="high" selected>Alta</option>
+          </select>
+        </label>
+      </section>
+      <section class="settings-section" aria-labelledby="settings-heading-mesa">
+        <h3 class="control-label" id="settings-heading-mesa">Mesa</h3>
+        <label><input type="checkbox" id="stackInBB" /> Mostrar stack em big blinds na mesa</label>
+        <label><input type="checkbox" id="fourColor" /> Cartas four-color</label>
+        <label><input type="checkbox" id="coachPreflopOnly" /> Coach só pré-flop</label>
+        <div class="felt-theme-picker felt-theme-picker--settings" role="group" aria-label="Tema do felt">
+          <button type="button" class="felt-swatch" data-felt-theme="classic" aria-pressed="false" title="Verde clássico">
+            <span class="felt-swatch-chip felt-swatch-classic" aria-hidden="true"></span>
+            <span class="felt-swatch-label">Verde</span>
+          </button>
+          <button type="button" class="felt-swatch" data-felt-theme="blue" aria-pressed="false" title="Felt azul">
+            <span class="felt-swatch-chip felt-swatch-blue" aria-hidden="true"></span>
+            <span class="felt-swatch-label">Azul</span>
+          </button>
+          <button type="button" class="felt-swatch" data-felt-theme="charcoal" aria-pressed="false" title="Felt charcoal">
+            <span class="felt-swatch-chip felt-swatch-charcoal" aria-hidden="true"></span>
+            <span class="felt-swatch-label">Cinza</span>
+          </button>
+        </div>
+        <label class="sr-only"><input type="checkbox" id="feltBlue" /> Felt azul (tema alternativo)</label>
+        <label class="sr-only"><input type="checkbox" id="feltCharcoal" /> Felt charcoal (cinza)</label>
+        <label><input type="checkbox" id="tableProLayout" checked /> Layout mesa (estilo salas pro)</label>
+        <label><input type="checkbox" id="showKeyboardHint" checked /> Mostrar atalhos de teclado na mesa</label>
+        <label><input type="checkbox" id="observeSlow" checked /> Ritmo lento — mais tempo para ver bots, streets e fichas</label>
+        <label>Tempo de ação (s)
+          <select id="actionSeconds">
+            <option value="15">15</option>
+            <option value="30" selected>30</option>
+            <option value="45">45</option>
+            <option value="60">60</option>
+            <option value="90">90</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="timeBankOn" checked /> Time bank +60s (1× por mão)</label>
+        <label><input type="checkbox" id="timeoutCheckFold" checked /> Ao zerar: check ou fold automático</label>
+        <label id="cashRushWrap"><input type="checkbox" id="zoneFold" checked /> Rush no cash (vilões rápidos)</label>
+      </section>
+      <section class="settings-section" aria-labelledby="settings-heading-a11y">
+        <h3 class="control-label" id="settings-heading-a11y">Acessibilidade</h3>
+        <label><input type="checkbox" id="reducedMotion" /> Animações reduzidas</label>
+      </section>
+      <button type="button" class="btn-seat btn-seat-sm" id="btnCloseSettings" style="margin-top:12px;width:100%">Fechar</button>
+    </div>
+  </div>
+
+  <div id="screen-table" class="screen poker-room">
+    <header class="room-top table-topbar">
+      <div id="spectatorBar" class="spectator-bar hidden" role="region" aria-label="Replay espectador">
+        <span class="spectator-badge">Espectador</span>
+        <span id="spectatorTitle" class="spectator-title text-caption"></span>
+        <span id="spectatorProgress" class="spectator-progress text-caption">0 / 0</span>
+        <div class="spectator-controls">
+          <button type="button" class="btn-seat btn-seat-sm" id="btnSpectatorPrev" title="Passo anterior">◀</button>
+          <button type="button" class="btn-seat btn-seat-sm" id="btnSpectatorPlay" title="Reproduzir">▶</button>
+          <button type="button" class="btn-seat btn-seat-sm" id="btnSpectatorNext" title="Próximo passo">▶▶</button>
+          <button type="button" class="btn-seat btn-seat-sm btn-seat-ghost" id="btnSpectatorExport">JSON</button>
+          <button type="button" class="btn-seat btn-seat-sm btn-seat-ghost" id="btnSpectatorCopyLink">Link</button>
+          <button type="button" class="btn-seat btn-seat-sm btn-seat-ghost" id="btnSpectatorExit">Sair</button>
+        </div>
+      </div>
+      <div class="table-topbar-row">
+        <div class="table-topbar-start">
+          <button type="button" class="btn-leave" id="btnLeave">Sair da mesa</button>
+          <div class="brand table-brand" aria-label="Apex Poker">
+            <div class="brand-icon" aria-hidden="true">♠</div>
+            <div class="table-brand-copy">
+              <p class="wordmark">APEX <span class="ev-glow">POKER</span></p>
+              <p class="subtitle room-title" id="tableTitle">NLHE Cash</p>
+            </div>
+          </div>
+        </div>
+        <div class="table-topbar-center">
+          <div class="table-status-cluster ui-frame" aria-label="Status da mão">
+            <span class="control-label text-caption status-cluster-label">Mão</span>
+            <div class="status-cluster-items">
+              <span class="pace-label text-caption" id="paceLabel"></span>
+              <span class="turn-badge" id="turnBadge">—</span>
+              <span class="sng-level-bar hidden text-caption" id="sngLevelBar"></span>
+              <span class="bounty-ko-bar hidden text-caption" id="bountyKoBar"></span>
+              <div class="action-timer-wrap hidden" id="actionTimer" aria-hidden="true">
+                <div class="action-timer-ring" id="actionTimerRing"></div>
+                <span class="action-timer-label hidden" id="actionTimerLabel">TB </span>
+                <span id="actionTimerVal">30</span>s
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="table-topbar-end">
+          <div class="room-blinds text-label hud-valuable" id="tableBlinds">$25 / $50</div>
+        </div>
+      </div>
+    </header>
+    <div class="blinds-strip ui-frame" id="blindsStrip" aria-label="Blinds da mesa">
+      <span class="blinds-strip-label">Blinds</span>
+      <strong id="tableBlindsDock">$25 / $50</strong>
+      <span class="blinds-strip-sep">·</span>
+      <span id="bbUnitLabel" class="blinds-strip-bb">1 BB = $50</span>
+    </div>
+    <div class="felt-stage">
+      <div class="felt-outer">
+        <div class="felt" id="felt">
+          <div class="felt-logo">APEX</div>
+          <div class="felt-center">
+            <div class="hand-rank-label hidden" id="handRankLabel" aria-live="polite"></div>
+            <span class="pot-pill-label">Pote total</span>
+            <div class="pot-stack" id="potStack"></div>
+            <div class="pot-val hud-valuable" id="potVal">0</div>
+            <div class="bet-trail" id="betTrail" aria-live="polite"></div>
+            <div class="street-label" id="streetLabel">Preflop</div>
+            <div id="streetBanner" class="street-banner hidden" aria-live="polite"></div>
+            <div class="board" id="board"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="showdown-strip hidden text-label" id="showdownStrip"></div>
+    <div class="bottom-dock">
+      <details class="hand-history" id="handHistoryPanel">
+        <summary class="text-label">Histórico da mão</summary>
+        <ul class="hand-history-list text-caption" id="handHistoryList"></ul>
+      </details>
+      <div class="pre-actions text-caption" id="preActions" aria-label="Pré-ações">
+        <label><input type="checkbox" id="preFold" /> Fold</label>
+        <label><input type="checkbox" id="preCheckFold" /> Check/Fold</label>
+        <label><input type="checkbox" id="preFoldFacing" /> Fold se houver aposta</label>
+      </div>
+      <p class="keyboard-hint text-caption" id="keyboardHint">Atalhos: F fold · C check/call · R raise min · A all-in</p>
+      <div class="dock-status text-label" id="msgBar"></div>
+      <div class="dock-hero-strip" id="dockHeroStrip">
+        <div class="hero-cards" id="heroCards"></div>
+        <div class="hero-meta" id="heroMeta"></div>
+      </div>
+      <div class="action-rail-presets hidden" id="actionRailPresets" aria-hidden="true"></div>
+      <div id="betSizingDock" class="bet-strip hidden" data-testid="bet-sizing-dock" aria-label="Tamanho da aposta">
+        <div class="bet-strip-row">
+          <div class="raise-presets" id="raisePresets"></div>
+          <div class="bet-amount-readout">
+            <strong class="bet-ruler-amount" id="raiseVal">0</strong>
+            <span class="bet-ruler-bb" id="raiseBb">0bb</span>
+          </div>
+        </div>
+        <div class="bet-ruler bet-ruler--horizontal" id="betRuler" role="slider" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" tabindex="0">
+          <div class="bet-ruler-track" aria-hidden="true"></div>
+          <div class="bet-ruler-fill" id="betRulerFill"></div>
+          <div class="bet-ruler-thumb" id="betRulerThumb"></div>
+          <div class="bet-ruler-ticks" id="betRulerTicks" hidden></div>
+        </div>
+        <span class="sr-only" id="raiseDelta"></span>
+        <span class="sr-only" id="betRulerMin"></span>
+        <span class="sr-only" id="betRulerMax"></span>
+        <span class="sr-only" id="betRulerMid"></span>
+        <span class="sr-only" id="betSizingBbHint"></span>
+        <input type="range" id="raiseSlider" class="raise-slider sr-only" aria-hidden="true" />
+      </div>
+      <div class="action-bar" id="actionBar"></div>
+      <div class="dock-hand-actions">
+        <a
+          class="btn-seat btn-seat-sm btn-seat-ghost hidden"
+          id="btnStudyApex"
+          href="/coach/"
+          target="_blank"
+          rel="noopener"
+          data-testid="btn-study-apex"
+        >Estudar no ApexEV</a>
+        <button type="button" class="btn-seat btn-seat-ghost hidden" id="btnNextHand">Nova mão</button>
+      </div>
+    </div>
+    <button type="button" class="coach-fab" id="btnCoachFab" title="Assistente">?</button>
+    <aside class="coach-drawer" id="coachDrawer" aria-hidden="true">
+      <header class="coach-drawer-head">
+        <h3>Assistente</h3>
+        <button type="button" class="btn-icon" id="btnCoachClose">×</button>
+      </header>
+      <label class="coach-enable"><input type="checkbox" id="coachAssist" /> Sugestões na sua vez</label>
+      <p class="muted" id="coachHint">Desligado — jogue no seu ritmo.</p>
+      <div id="coachBody" class="coach-body"></div>
+      <button type="button" class="btn-seat btn-seat-sm hidden" id="btnFollowCoach">Aplicar sugestão</button>
+      <a class="matrix-link hidden" id="btnMatrixLink" href="/coach/" target="_blank" rel="noopener">Abrir spot na matriz ApexEV</a>
+    </aside>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "/ApexEV-poker/src/engine/": "/apexev/"
+      }
+    }
+  </script>
+  <script type="module" src="./src/ui/app.js"></script>
+</body>
+</html>

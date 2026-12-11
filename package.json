@@ -10,6 +10,8 @@
     "sim:explore": "node tools/quiz_treino_sim.mjs --explore --rounds 100000 --seed 42 --report docs/TREINO-RELATORIO-100000-EXPLORE-2026-12.md",
     "train:cfr-push-fold": "node tools/train-push-fold-cfr.mjs 10 30000",
     "export:cfr-push-fold": "node tools/export-push-fold-strategies.mjs 12000",
-    "build:portable": "node build-portable.mjs"
+    "build:portable": "node build-portable.mjs",
+    "build": "node tools/build-unified-web.mjs",
+    "build:web": "node tools/build-unified-web.mjs"
   }
 }

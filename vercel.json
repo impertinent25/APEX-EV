@@ -1,0 +1,23 @@
+{
+  "buildCommand": "node tools/build-unified-web.mjs",
+  "outputDirectory": "dist-unified",
+  "installCommand": "",
+  "rewrites": [
+    {
+      "source": "/ApexEV-poker/src/engine/:path*",
+      "destination": "/apexev/:path*"
+    },
+    {
+      "source": "/data/push-fold-hu.json",
+      "destination": "/apexev/data/push-fold-hu.json"
+    },
+    {
+      "source": "/coach",
+      "destination": "/coach/index.html"
+    },
+    {
+      "source": "/table",
+      "destination": "/table/index.html"
+    }
+  ]
+}

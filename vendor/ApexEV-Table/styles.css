@@ -1,0 +1,114 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap");
+@import "./styles/tokens.css";
+@import "./styles/components.css";
+@import "./styles/lobby.css";
+@import "./styles/table.css";
+@import "./styles/table-ref-layout.css";
+@import "./styles/hud-feedback.css";
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font-ui);
+  background: radial-gradient(circle at top right, var(--bg-glow) 0%, var(--bg) 55%);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.4;
+}
+
+.ev-glow {
+  background: linear-gradient(135deg, var(--accent-bright), var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+.screen { display: none; min-height: 100vh; }
+.screen.active { display: flex; flex-direction: column; }
+
+/* Topbar compartilhada (Coach × Table) */
+.topbar,
+.room-top.table-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 20px;
+  background: var(--topbar-blur);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(10px);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  flex-wrap: wrap;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+.brand-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #111827, #0b131e);
+  border: 1px solid rgba(45, 212, 191, 0.45);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 18px rgba(45, 212, 191, 0.2);
+  color: var(--accent);
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+h1.wordmark,
+.wordmark {
+  font-size: 1.05rem;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  color: #f8fafc;
+  line-height: 1.15;
+}
+.subtitle {
+  font-size: 0.74rem;
+  color: var(--muted);
+  margin-top: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: min(42vw, 280px);
+}
+.panel-surface {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .table-list-wrap.lobby-tab-switch .table-list tbody {
+    animation: none !important;
+  }
+  .street-banner-pop,
+  .board-card-enter,
+  .anim-deal,
+  .seat.to-act .seat-pod,
+  .seat-winner .seat-pod,
+  .felt-outer:has(#felt.showdown-active),
+  #felt.showdown-active .pot-val,
+  .action-timer-wrap.warn,
+  .fx-confetti,
+  .dealer-btn--flash,
+  .seat.just-folded .seat-hand,
+  .pot-pulse {
+    animation: none !important;
+  }
+  .chip-fly {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); border: 0;
+}
