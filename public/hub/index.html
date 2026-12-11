@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Apex Poker — lobby play money: cash, rush, SNG e Bounty Hunter. Abre cada mesa numa janela dedicada." />
+  <title>Apex Poker · Lobby</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;1,9..40,500&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/hub/hub.css" />
+</head>
+<body class="hub-body">
+  <div class="hub-shell">
+    <aside class="hub-rail" aria-label="Perfil">
+      <div class="hub-brand">
+        <div class="hub-logo" aria-hidden="true">♠</div>
+        <div>
+          <p class="hub-brand-name">APEX <span>POKER</span></p>
+          <p class="hub-brand-tag">Play money · coach GTO</p>
+        </div>
+      </div>
+      <div class="hub-card hub-balance">
+        <span class="hub-label">Saldo fictício</span>
+        <strong>$50.000</strong>
+        <p class="hub-muted">Bots preenchem ao sentar na mesa</p>
+      </div>
+      <div class="hub-card hub-session" aria-live="polite">
+        <span class="hub-label">Sessão (mesas abertas)</span>
+        <div class="hub-session-grid">
+          <div><strong id="hubStatHands">0</strong><span>mãos</span></div>
+          <div><strong id="hubStatWins">0</strong><span>vitórias</span></div>
+          <div><strong id="hubStatPct">—</strong><span>win</span></div>
+        </div>
+      </div>
+      <div class="hub-card hub-note">
+        <strong>Como funciona</strong>
+        <p>Escolha torneio ou cash, clique em <em>Abrir mesa</em>. Cada jogo abre numa janela separada — você pode ter várias mesas ao mesmo tempo.</p>
+        <a class="hub-link" href="/coach/" target="_blank" rel="noopener">Matriz GTO &amp; treino MTT →</a>
+      </div>
+      <p class="hub-foot">Ferramenta educacional · sem dinheiro real</p>
+    </aside>
+
+    <main class="hub-main">
+      <header class="hub-hero">
+        <div class="hub-hero-copy">
+          <p class="hub-kicker">Lobby principal</p>
+          <h1>Torneios &amp; modos de jogo</h1>
+          <p class="hub-sub" id="hubSubtitle">Cash NLHE — escolha stakes e abra a mesa numa nova janela.</p>
+        </div>
+        <div class="hub-hero-actions">
+          <span class="hub-pill" id="hubStakeLabel">Todas stakes</span>
+          <a class="hub-btn hub-btn-ghost" href="/coach/" target="_blank" rel="noopener">ApexEV Coach</a>
+        </div>
+      </header>
+
+      <nav class="hub-tabs" role="tablist" aria-label="Categorias">
+        <button type="button" class="hub-tab active" data-tab="cash" aria-selected="true">Cash NLHE</button>
+        <button type="button" class="hub-tab" data-tab="rush">Zone / Rush</button>
+        <button type="button" class="hub-tab" data-tab="sng">Sit &amp; Go</button>
+        <button type="button" class="hub-tab" data-tab="bounty">Bounty Hunter</button>
+      </nav>
+
+      <section class="hub-filters" aria-label="Filtros da lista">
+        <div class="hub-filter-block">
+          <span class="hub-label">Assentos</span>
+          <div class="pill-row" id="hubSeats">
+            <button type="button" class="pill-btn active" data-seats="6">6-max</button>
+            <button type="button" class="pill-btn" data-seats="9">9-max</button>
+          </div>
+        </div>
+        <div class="hub-filter-block" id="hubCashFormat">
+          <span class="hub-label">Formato cash</span>
+          <div class="pill-row" id="hubFormat">
+            <button type="button" class="pill-btn active" data-format="classic">Hold'em</button>
+            <button type="button" class="pill-btn" data-format="pko">PKO</button>
+            <button type="button" class="pill-btn" data-format="mystery">Mystery</button>
+          </div>
+          <div id="hubBountyWrap" class="hidden hub-subfilters">
+            <span class="hub-label">Cobertura bounty</span>
+            <div class="pill-row" id="hubCoverage">
+              <button type="button" class="pill-btn active" data-coverage="symmetric">Padrão</button>
+              <button type="button" class="pill-btn" data-coverage="covering">Aggressor</button>
+              <button type="button" class="pill-btn" data-coverage="covered">Coberto</button>
+            </div>
+          </div>
+        </div>
+        <div class="hub-filter-block">
+          <span class="hub-label">Bots</span>
+          <div class="pill-row" id="hubBotMix">
+            <button type="button" class="pill-btn active" data-botmix="balanced">Padrão</button>
+            <button type="button" class="pill-btn" data-botmix="hard">Mesa dura</button>
+          </div>
+        </div>
+        <div class="hub-filter-block" id="hubStakesFilter">
+          <span class="hub-label">Stakes</span>
+          <div class="pill-row" id="hubStakes">
+            <button type="button" class="pill-btn active" data-stake="all">Todas</button>
+            <button type="button" class="pill-btn" data-stake="micro">Micro</button>
+            <button type="button" class="pill-btn" data-stake="low">Baixa</button>
+            <button type="button" class="pill-btn" data-stake="mid">Média</button>
+          </div>
+        </div>
+        <div class="hub-filter-block hub-search-block">
+          <label class="hub-label" for="hubSearch">Buscar</label>
+          <input id="hubSearch" class="hub-search" type="search" placeholder="SNG, PKO, Rush…" autocomplete="off" />
+        </div>
+      </section>
+
+      <div id="hubFeatured" class="hub-featured hidden" aria-live="polite"></div>
+
+      <div class="hub-table-wrap">
+        <table class="hub-table">
+          <thead>
+            <tr>
+              <th>Mesa / torneio</th>
+              <th>Stakes</th>
+              <th>Blinds</th>
+              <th>Buy-in</th>
+              <th>Jogadores</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="hubTableBody"></tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+  <script type="module" src="/hub/hub.mjs"></script>
+</body>
+</html>

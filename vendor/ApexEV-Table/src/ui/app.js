@@ -72,6 +72,11 @@ import {
   createRoomId
 } from '../net/roomClient.mjs';
 import { applySnapshotToGame, firstOpenSeat } from '../shared/gameSnapshot.mjs';
+import {
+  parseLaunchParams,
+  shouldRedirectToHub,
+  isTableStandalone
+} from './launchParams.js';
 
 const pendingRoomId = typeof window !== 'undefined' ? parseRoomFromSearch(window.location.search) : null;
 let onlineMode = false;
@@ -293,6 +298,63 @@ function sitFromLobby(action) {
   } else if (action === 'sng') startSng();
   else if (action === 'bounty_turbo') startBounty('turbo');
   else if (action === 'bounty_deep') startBounty('deep');
+}
+
+function applyLaunchToLobbyState(launch) {
+  lobbySeatCount = launch.seats;
+  lobbyFormat = launch.format;
+  lobbyCoverage = launch.coverage;
+  lobbyBountyTier = launch.bountyTier;
+  lobbyBotMix = launch.botmix;
+  localStorage.setItem(BOT_TABLE_MIX_KEY, lobbyBotMix);
+  document.querySelectorAll('#lobbySeats .pill-btn').forEach(btn => {
+    btn.classList.toggle('active', Number(btn.dataset.seats) === lobbySeatCount);
+  });
+  document.querySelectorAll('#lobbyFormat .pill-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.format === lobbyFormat);
+  });
+  document.querySelectorAll('#lobbyBotMix .pill-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.botmix === lobbyBotMix);
+  });
+  document.querySelectorAll('#lobbyCoverage .pill-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.coverage === lobbyCoverage);
+  });
+  syncLobbyBountyUi();
+}
+
+function enterTableStandaloneMode(launch) {
+  document.body.classList.add('table-standalone');
+  if (launch?.legacyLobby) document.body.classList.add('table-legacy-lobby');
+  const leave = $('btnLeave');
+  if (leave) leave.textContent = launch?.popup ? 'Fechar janela' : 'Voltar ao lobby';
+  const bar = $('tableStandaloneBar');
+  bar?.classList.remove('hidden');
+  const hub = $('tableStandaloneHub');
+  if (hub) hub.href = window.location.pathname.includes('/table') ? '/' : '?lobby=1';
+}
+
+async function tryAutoLaunchFromUrl() {
+  const search = window.location.search;
+  if (shouldRedirectToHub(search)) {
+    window.location.replace('/');
+    return true;
+  }
+  const launch = parseLaunchParams(search);
+  if (!launch) return false;
+  applyLaunchToLobbyState(launch);
+  enterTableStandaloneMode(launch);
+  if (launch.rush && $('zoneFold')) $('zoneFold').checked = true;
+  sitFromLobby(launch.play);
+  return true;
+}
+
+function leaveTableToHub() {
+  if (window.opener && !window.opener.closed) {
+    window.close();
+    return;
+  }
+  const onUnified = window.location.pathname.includes('/table');
+  window.location.href = onUnified ? '/' : window.location.origin + '/';
 }
 
 function updateTurnBadge(view) {
@@ -1061,6 +1123,18 @@ function wirePillRow(id, onPick) {
 }
 
 function init() {
+  if (shouldRedirectToHub(window.location.search)) {
+    window.location.replace('/');
+    return;
+  }
+  const launchEarly = parseLaunchParams(window.location.search);
+  if (launchEarly && !launchEarly.legacyLobby) {
+    document.body.classList.add('table-standalone');
+    if (launchEarly.popup) enterTableStandaloneMode(launchEarly);
+  }
+  if (new URLSearchParams(window.location.search).get('lobby') === '1') {
+    document.body.classList.add('table-legacy-lobby');
+  }
   loadUiPrefs();
   let resizeRenderT;
   window.addEventListener('resize', () => {
@@ -1144,6 +1218,13 @@ function init() {
       updateOnlineChrome();
     }
     g = null;
+    if (
+      isTableStandalone(window.location.search) &&
+      !document.body.classList.contains('table-legacy-lobby')
+    ) {
+      leaveTableToHub();
+      return;
+    }
     show('lobby');
     renderLobbyList();
   });
@@ -1295,8 +1376,9 @@ function init() {
     if (g && !g.handOver && g.toAct === g.heroSeat) updateCoach(coachCtx());
     else if (!$('coachAssist').checked) clearCoachUi($, 'Assistente desligado.', lastAdviceRef);
   });
-  loadSngConfig().then(cfg => {
+  loadSngConfig().then(async cfg => {
     sngLevels = cfg;
+    if (await tryAutoLaunchFromUrl()) return;
     renderLobbyList();
   });
   lastPersistedReplay = getLastReplayFromStorage();

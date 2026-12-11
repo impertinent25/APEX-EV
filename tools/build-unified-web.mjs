@@ -75,54 +75,13 @@ async function copyApexev(outApex) {
   );
 }
 
-async function writeHub(outRoot) {
-  const html = `<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Apex Poker — mesa NLHE play money com coach GTO integrado. Um link para jogar com amigos." />
-  <title>Apex Poker · Mesa + Matriz GTO</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&display=swap" rel="stylesheet" />
-  <style>
-    :root { --bg:#0a0e14; --card:#121a24; --accent:#34d399; --text:#e5e7eb; --muted:#94a3b8; }
-    * { box-sizing: border-box; }
-    body { margin:0; min-height:100dvh; font-family:Inter,system-ui,sans-serif; background:radial-gradient(ellipse 80% 60% at 50% -10%,#0d3d32 0%,var(--bg) 55%); color:var(--text); display:flex; align-items:center; justify-content:center; padding:24px; }
-    .wrap { max-width:520px; width:100%; text-align:center; }
-    h1 { font-size:clamp(1.75rem,5vw,2.25rem); margin:0 0 8px; letter-spacing:-0.02em; }
-    .ev { color:var(--accent); text-shadow:0 0 24px rgba(52,211,153,.35); }
-    p.lead { color:var(--muted); margin:0 0 28px; line-height:1.5; font-size:1.02rem; }
-    .cards { display:flex; flex-direction:column; gap:12px; }
-    a.card { display:block; text-decoration:none; color:inherit; background:var(--card); border:1px solid #1e293b; border-radius:14px; padding:20px 22px; text-align:left; transition:border-color .15s,transform .12s; }
-    a.card:hover { border-color:#34d39966; transform:translateY(-2px); }
-    a.card strong { font-size:1.1rem; display:block; margin-bottom:6px; }
-    a.card span { color:var(--muted); font-size:.92rem; }
-    .pill { display:inline-block; margin-top:20px; font-size:.75rem; color:var(--muted); }
-    footer { margin-top:28px; font-size:.72rem; color:#64748b; }
-  </style>
-</head>
-<body>
-  <div class="wrap">
-    <h1>APEX <span class="ev">POKER</span></h1>
-    <p class="lead">Play money · bots GTO · matriz pré-flop e treino MTT. Tudo no mesmo site — manda este link pros amigos.</p>
-    <div class="cards">
-      <a class="card" href="/table/">
-        <strong>♠ Jogar na mesa</strong>
-        <span>Cash 6-max, Rush, SNG, Bounty · coach na mão · replay local</span>
-      </a>
-      <a class="card" href="/coach/">
-        <strong>📊 Matriz GTO &amp; treino</strong>
-        <span>Ranges ICM/PKO · quiz pré-flop · estudar spots da mesa</span>
-      </a>
-    </div>
-    <p class="pill">Salas online 1v1 só no PC com servidor local — na web: vs bots.</p>
-    <footer>ApexEV · ferramenta educacional · não é dinheiro real</footer>
-  </div>
-</body>
-</html>`;
-  await fs.writeFile(path.join(outRoot, 'index.html'), html, 'utf8');
+const HUB_SRC = path.join(POKER_ROOT, 'public', 'hub');
+
+async function copyHub(outRoot) {
+  await fs.copyFile(path.join(HUB_SRC, 'index.html'), path.join(outRoot, 'index.html'));
+  await copyDir(HUB_SRC, path.join(outRoot, 'hub'), {
+    skip: name => name === 'index.html'
+  });
 }
 
 async function writeVercelConfig(outRoot) {
@@ -162,7 +121,7 @@ async function main() {
   }
   await rimraf(OUT);
   await fs.mkdir(OUT, { recursive: true });
-  await writeHub(OUT);
+  await copyHub(OUT);
   await copyCoach(path.join(OUT, 'coach'));
   await syncVendorFrom(TABLE_ROOT);
   await copyTableFrom(TABLE_ROOT, path.join(OUT, 'table'));

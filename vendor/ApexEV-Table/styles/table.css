@@ -1073,3 +1073,24 @@ body.felt-charcoal {
   .bet-ruler-tick-label { font-size: 0.52rem; }
   .bet-ruler-amount { font-size: 1.15rem; }
 }
+
+body.table-standalone:not(.table-legacy-lobby) #screen-lobby {
+  display: none !important;
+}
+.table-standalone-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 8px 14px;
+  background: rgba(15, 23, 42, 0.92);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.78rem;
+}
+.table-standalone-hub {
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+.table-standalone-hub:hover { text-decoration: underline; }
+.table-standalone-hint { font-size: 0.72rem; }

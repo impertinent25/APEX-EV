@@ -4,7 +4,8 @@ Hub **mesa + matriz GTO** num site só: play money, bots e treino MTT.
 
 ## Link para amigos
 
-- **https://poker-mtt-coach.vercel.app/** — hub com **Jogar na mesa** (`/table/`) e **Matriz GTO** (`/coach/`)
+- **https://poker-mtt-coach.vercel.app/** — **lobby único** (cash, rush, SNG, bounty); cada **Abrir mesa** abre a mesa numa **janela separada**
+- Matriz GTO: `/coach/` (ou link no lobby)
 
 ## Local
 
