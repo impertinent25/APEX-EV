@@ -298,10 +298,11 @@
 }
 .felt {
   position: relative;
-  overflow: visible;
-  width: min(calc(100% - 8px), 92vw, calc(var(--apex-felt-max-h, 420px) * 1.65), 860px);
+  overflow: hidden;
+  width: min(100%, calc(var(--apex-felt-max-h, 280px) * 1.72), 86vw, 860px);
   aspect-ratio: 16 / 9;
   max-height: min(54vh, var(--apex-felt-max-h, 420px));
+  min-height: min(200px, var(--apex-felt-max-h, 280px));
   border-radius: 50% / 42%;
   background:
     radial-gradient(ellipse 55% 40% at 50% 38%, rgba(255,255,255,0.09) 0%, transparent 50%),
@@ -980,8 +981,8 @@ body.felt-charcoal {
 }
 #screen-table .felt-stage {
   flex: 1 1 0;
-  min-height: 0;
-  overflow: visible;
+  min-height: max(200px, var(--apex-felt-stage-min, 240px));
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1005,14 +1006,9 @@ body.table-viewport-narrow .table-standalone-hint {
 
 body.table-dock-tight #handHistoryPanel,
 body.table-dock-tight .hand-history,
-body.table-dock-tight .keyboard-hint {
-  display: none !important;
-}
+body.table-dock-tight .keyboard-hint,
 body.table-dock-tight .pre-actions {
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  margin-bottom: 4px;
-  font-size: 0.62rem;
+  display: none !important;
 }
 body.table-dock-tight .hand-history-list {
   max-height: 56px;
@@ -1030,6 +1026,18 @@ body.table-dock-tight .room-top.table-topbar {
 }
 body.table-dock-tight .table-status-cluster {
   padding: 4px 8px;
+}
+
+body.table-felt-collapsed .felt-logo,
+body.table-felt-tight .felt-logo {
+  display: none;
+}
+body.table-felt-collapsed .bet-trail {
+  max-height: 28px;
+  overflow: hidden;
+}
+body.table-dock-tight .blinds-strip {
+  display: none !important;
 }
 
 @media (max-width: 720px) {

@@ -1389,7 +1389,13 @@ function init() {
   });
   loadSngConfig().then(async cfg => {
     sngLevels = cfg;
-    if (await tryAutoLaunchFromUrl()) return;
+    if (await tryAutoLaunchFromUrl()) {
+      requestAnimationFrame(() => {
+        syncTableViewportChrome($);
+        requestAnimationFrame(() => syncTableViewportChrome($));
+      });
+      return;
+    }
     renderLobbyList();
   });
   lastPersistedReplay = getLastReplayFromStorage();
