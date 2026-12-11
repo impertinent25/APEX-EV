@@ -1,5 +1,7 @@
 ﻿# ApexEV-poker
 
+**GitHub:** https://github.com/impertinent25/APEX-EV · **Produção:** https://poker-mtt-coach.vercel.app
+
 ## Squad ApexEV GTO
 
 Auditoria, matemática e engenharia deste app: `.cursor/skills/squad-apexev-gto/SKILL.md` · guia `docs/EQUIPE-GTO.md` · prova `tools/PROVA-RANGES.bat` · abrir `ABRIR-APEXEV.bat` (porta **4373**).
