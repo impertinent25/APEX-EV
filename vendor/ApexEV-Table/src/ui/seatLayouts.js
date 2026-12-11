@@ -65,8 +65,8 @@ export function seatTransformFor(pos, { compact = false } = {}) {
   if (!compact) return 'translate(-50%, -50%)';
   let tx = '-50%';
   let ty = '-50%';
-  if (pos.x <= 12) tx = '0';
-  else if (pos.x >= 88) tx = '-100%';
+  if (pos.x <= 14) tx = '0';
+  else if (pos.x >= 86) tx = '-100%';
   if (pos.y <= 12) ty = '0';
   else if (pos.y >= 88) ty = '-100%';
   return `translate(${tx}, ${ty})`;
