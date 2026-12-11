@@ -44,8 +44,13 @@ export const SEAT_XY_9_COMPACT = [
 ];
 
 export function isCompactTableViewport() {
-  if (typeof window === 'undefined' || !window.matchMedia) return false;
-  return window.matchMedia('(max-width: 640px)').matches;
+  if (typeof window === 'undefined') return false;
+  const w = window.innerWidth;
+  const h = window.visualViewport?.height ?? window.innerHeight;
+  if (w <= 720) return true;
+  if (h <= 760) return true;
+  if (w <= 900 && h <= 820) return true;
+  return false;
 }
 
 export function layoutFor(seatCount, { compact = false } = {}) {

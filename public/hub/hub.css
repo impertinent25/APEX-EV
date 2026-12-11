@@ -34,6 +34,22 @@ html, body { margin: 0; min-height: 100%; }
 @media (max-width: 960px) {
   .hub-shell { grid-template-columns: 1fr; }
   .hub-rail { border-right: none; border-bottom: 1px solid var(--hub-border); }
+  .hub-main { padding: 16px 14px 28px; }
+  .hub-filters { grid-template-columns: 1fr 1fr; }
+  .hub-search-block { grid-column: 1 / -1; max-width: none; }
+  .hub-table-wrap { margin: 0 -6px; border-radius: 10px; }
+  .hub-table th:nth-child(4),
+  .hub-table td:nth-child(4) { display: none; }
+}
+@media (max-width: 520px) {
+  .hub-tabs { flex-direction: column; }
+  .hub-tab { min-width: 0; }
+  .hub-filters { grid-template-columns: 1fr; }
+  .hub-hero-actions { width: 100%; justify-content: space-between; }
+  .hub-table th:nth-child(3),
+  .hub-table td:nth-child(3) { display: none; }
+  .btn-seat, .lobby-featured-cta { width: 100%; text-align: center; }
+  .hub-table td.col-action { width: 108px; }
 }
 
 .hub-rail {

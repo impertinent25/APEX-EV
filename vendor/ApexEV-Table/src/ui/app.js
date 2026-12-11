@@ -77,6 +77,7 @@ import {
   shouldRedirectToHub,
   isTableStandalone
 } from './launchParams.js';
+import { syncTableViewportChrome, installTableViewportObservers } from './viewportChrome.js';
 
 const pendingRoomId = typeof window !== 'undefined' ? parseRoomFromSearch(window.location.search) : null;
 let onlineMode = false;
@@ -471,6 +472,7 @@ function show(screen) {
   $('screen-table').classList.toggle('active', screen === 'table');
   if (screen === 'lobby') refreshReplayLobbyButton();
   syncTableRefLayout();
+  if (screen === 'table') requestAnimationFrame(() => syncTableViewportChrome($));
 }
 
 async function loadSngConfig() {
@@ -1038,6 +1040,7 @@ function render() {
     spectatorMode,
     studyHandMatrixUrl: gg => studyHandMatrixUrl(gg, apexStudySpotFromTable)
   });
+  requestAnimationFrame(() => syncTableViewportChrome($));
 }
 
 function heroAct(action) {
@@ -1140,8 +1143,16 @@ function init() {
   window.addEventListener('resize', () => {
     clearTimeout(resizeRenderT);
     resizeRenderT = setTimeout(() => {
-      if (g && $('screen-table')?.classList.contains('active')) render();
+      if (g && $('screen-table')?.classList.contains('active')) {
+        syncTableViewportChrome($);
+        render();
+      }
     }, 120);
+  });
+  installTableViewportObservers($, {
+    onResize: () => {
+      if (g && $('screen-table')?.classList.contains('active')) render();
+    }
   });
   onTimingEvent(step => {
     if (step.type === 'streetBanner') showStreetBanner($, step.meta?.label ?? '');

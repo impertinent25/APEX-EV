@@ -48,7 +48,9 @@
   --dock-btn-h: 34px;
   --dock-pad: 6px;
   --dock-radius: 12px;
-  --dock-max: 440px;
+  --dock-max: min(540px, calc(100vw - 16px));
+  --apex-chrome: 280px;
+  --apex-felt-max-h: 420px;
 }
 .bet-strip {
   max-width: var(--dock-max);
@@ -295,9 +297,9 @@
 }
 .felt {
   position: relative;
-  width: min(86vw, 860px);
-  aspect-ratio: 16/9;
-  max-height: min(54vh, 500px);
+  width: min(92vw, calc(var(--apex-felt-max-h, 420px) * 1.65), 860px);
+  aspect-ratio: 16 / 9;
+  max-height: min(54vh, var(--apex-felt-max-h, 420px));
   border-radius: 50% / 42%;
   background:
     radial-gradient(ellipse 55% 40% at 50% 38%, rgba(255,255,255,0.09) 0%, transparent 50%),
@@ -966,16 +968,51 @@ body.felt-charcoal {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
+  min-height: 100svh;
+  height: 100dvh;
+  height: 100svh;
   max-height: 100dvh;
+  max-height: 100svh;
   overflow: hidden;
+  width: 100%;
 }
 #screen-table .felt-stage {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-height: 0;
-  overflow-y: auto;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 #screen-table .bottom-dock {
   flex-shrink: 0;
+  width: 100%;
+}
+
+body.table-viewport-narrow .table-topbar-start {
+  flex: 1 1 100%;
+}
+body.table-viewport-narrow .felt-outer {
+  padding: clamp(6px, 2vw, 14px);
+  width: min(100%, calc(var(--apex-felt-max-h, 360px) * 1.5));
+}
+body.table-viewport-narrow .table-standalone-hint {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .room-top.table-topbar {
+    padding: 8px 10px 10px;
+    padding-top: max(8px, env(safe-area-inset-top, 0px));
+  }
+  .table-status-cluster {
+    min-width: 0;
+    width: 100%;
+  }
+  .spectator-bar {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
 }
 
 @media (max-width: 640px) {
@@ -1013,28 +1050,25 @@ body.felt-charcoal {
   .turn-badge { font-size: 0.62rem; padding: 3px 8px; }
   .action-timer-wrap { font-size: 0.62rem; padding: 3px 8px 3px 24px; }
   .room-blinds { font-size: 0.72rem; }
-  .action-bar { grid-template-columns: repeat(2, 1fr); }
-  #screen-table { --dock-btn-h: 32px; }
+  .action-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #screen-table { --dock-btn-h: max(40px, var(--dock-btn-h)); }
+  .action-bar button { font-size: 0.64rem; padding: 0 4px; }
+  .dock-hero-strip { padding: 6px 8px; gap: 6px; flex-wrap: wrap; }
+  .hero-cards .pcard-lg { width: 36px; height: 48px; }
   .felt-stage {
-    padding: 2px 4px 0;
-    flex: 0 1 auto;
-    min-height: 0;
-    align-items: center;
+    padding: 2px 6px 0;
   }
   .felt-outer {
-    padding: 8px;
-    width: min(100%, 420px);
+    padding: clamp(6px, 1.8vw, 10px);
+    width: min(100%, calc(var(--apex-felt-max-h, 320px) * 1.45));
     margin: 0 auto;
     box-sizing: border-box;
   }
   .felt {
     width: 100%;
-    max-height: none;
-    aspect-ratio: 1.15 / 1;
     max-width: 100%;
-  }
-  .poker-room {
-    overflow-y: auto;
+    aspect-ratio: 1.12 / 1;
+    max-height: var(--apex-felt-max-h, 320px);
   }
   .bottom-dock {
     padding: 8px 10px max(12px, env(safe-area-inset-bottom, 10px));
@@ -1072,6 +1106,16 @@ body.felt-charcoal {
 @media (max-width: 380px) {
   .bet-ruler-tick-label { font-size: 0.52rem; }
   .bet-ruler-amount { font-size: 1.15rem; }
+  .table-brand .wordmark { font-size: 0.82rem; }
+  .btn-leave { max-width: 42vw; overflow: hidden; text-overflow: ellipsis; }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .room-top.table-topbar { padding: 4px 8px; }
+  .table-status-cluster { display: none; }
+  .blinds-strip { display: none; }
+  #screen-table { --dock-btn-h: 36px; }
+  .dock-hand-actions { flex-wrap: wrap; justify-content: center; }
 }
 
 body.table-standalone:not(.table-legacy-lobby) #screen-lobby {
