@@ -12,10 +12,11 @@ npm test
 
 ## Deploy (Vercel)
 
-Projeto linkado: `poker-mtt-coach`. Na pasta do repo:
+- **Produção:** https://poker-mtt-coach.vercel.app
+- Projeto Vercel: `poker-mtt-coach` (deploy manual ou via push no GitHub)
 
 ```bash
-npx vercel --prod
+npx vercel --prod --yes
 ```
 
 ## Mesa NLHE (bots)
