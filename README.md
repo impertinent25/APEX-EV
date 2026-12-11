@@ -24,12 +24,14 @@ Cliente separado: [`../Jogos/ApexEV-Table`](../Jogos/ApexEV-Table) (porta 4383, 
 
 ## GitHub
 
-Repositório local inicializado (`main`, commit inicial). Remoto configurado:
+**https://github.com/impertinent25/APEX-EV** (repo **SHA-256** no GitHub — use Git 2.42+ para clone/push).
 
-`https://github.com/impertinent25/ApexEV-poker.git`
+```bash
+git clone https://github.com/impertinent25/APEX-EV.git
+```
 
-Para **criar o repo privado e dar push** (precisa de `gh auth login` uma vez):
+Atualizar remoto local:
 
 ```bat
-tools\PUBLICAR-GITHUB.bat
+git push origin main
 ```
