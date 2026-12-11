@@ -1,0 +1,8 @@
+---
+description: Squad ApexEV GTO — auditoria do motor ranges.js, ICM/PKO, UI e prova automática
+alwaysApply: false
+---
+
+Carregue `.cursor/skills/squad-apexev-gto/SKILL.md` para auditoria GTO neste repo.
+
+Prova: `tools/prova_progressao.mjs`. Dev: `ABRIR-APEXEV.bat` (4373), não 4173 (ASTROFUN).

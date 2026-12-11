@@ -1,0 +1,14 @@
+id: wf-auditoria-completa-apexev
+squad: squad-apexev-gto
+chief: gto-diretor
+phases:
+  - owner: auditor-ranges
+    run: node tools/prova_progressao.mjs
+    task: tasks/auditar-motor-ranges.md
+  - owner: matematica-poker
+    run: npm test
+    task: tasks/auditar-icm-bounty.md
+  - owner: engenharia-jogo
+    task: tasks/auditar-ui-dev.md
+  - owner: gto-diretor
+    deliverable: docs/AUDITORIA-*.md + nota 0-100

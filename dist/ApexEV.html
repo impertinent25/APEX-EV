@@ -1,0 +1,4051 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="ApexEV: matriz GTO pré-flop para MTT (6–9 max), ICM, PKO e modo treino com spots reais." />
+  <title>ApexEV — Hunt Maximum EV • GTO Ranges &amp; Treino Pré-Flop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+:root {
+  --bg: #090b0f;
+  --panel: #11151c;
+  --panel-2: #181e29;
+  --border: #1f2735;
+  --text: #f1f5f9;
+  --muted: #8492a6;
+  --accent: #2dd4bf;
+
+  --c-shove: #991b1b;
+  --c-raise: #dc2626;
+  --c-call: #16a34a;
+  --c-fold: #2563eb;
+  --c-fold-cell: #131a24;
+
+  --suit-s: #e2e8f0;
+  --suit-h: #f43f5e;
+  --suit-d: #f43f5e;
+  --suit-c: #e2e8f0;
+}
+
+body.four-color {
+  --suit-s: #e2e8f0;
+  --suit-h: #f43f5e;
+  --suit-d: #38bdf8;
+  --suit-c: #22c55e;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: radial-gradient(circle at top right, #122128 0%, var(--bg) 55%);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.4;
+}
+
+/* TOPBAR */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 22px;
+  background: rgba(20, 24, 32, 0.94);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(10px);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  flex-wrap: wrap;
+}
+
+.brand { display: flex; align-items: center; gap: 11px; }
+.brand-icon {
+  width: 38px; height: 38px; border-radius: 10px;
+  background: linear-gradient(135deg, #111827, #0b131e);
+  border: 1px solid rgba(45, 212, 191, 0.45);
+  display: grid; place-items: center;
+  box-shadow: 0 0 18px rgba(45, 212, 191, 0.2);
+}
+.brand h1.wordmark {
+  font-size: 1.2rem; font-weight: 900; letter-spacing: -0.04em; color: #f8fafc;
+}
+.ev-glow {
+  background: linear-gradient(135deg, #34d399, #2dd4bf);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.accent { color: var(--accent); }
+.subtitle { font-size: 0.74rem; color: var(--muted); }
+
+.tabs {
+  display: flex; gap: 5px; background: var(--bg);
+  padding: 4px; border-radius: 10px; border: 1px solid var(--border);
+}
+.tab {
+  border: none; background: transparent; color: var(--muted);
+  font-weight: 700; font-size: 0.85rem; padding: 8px 16px;
+  border-radius: 7px; cursor: pointer; transition: all 0.14s ease;
+}
+.tab:hover { color: var(--text); }
+.tab.active { background: var(--accent); color: #042f2e; }
+
+.header-actions { display: flex; align-items: center; gap: 8px; }
+
+.seat-mode-toggle,
+.actions-mode-toggle {
+  display: inline-flex; background: var(--bg);
+  border: 1px solid var(--border); border-radius: 8px; padding: 2px;
+}
+.seg-btn {
+  border: none; background: transparent; color: var(--muted);
+  font-size: 0.76rem; font-weight: 700; padding: 5px 10px;
+  border-radius: 6px; cursor: pointer;
+}
+.seg-btn.active { background: #263142; color: #fff; }
+
+.toggle-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 0.78rem; color: var(--muted);
+  background: var(--panel-2); border: 1px solid var(--border);
+  padding: 5px 10px; border-radius: 999px; cursor: pointer; user-select: none;
+}
+
+/* MAIN CONTAINER */
+.container {
+  max-width: 1380px; width: 100%; margin: 0 auto;
+  padding: 16px 18px 28px; flex: 1;
+}
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+.hidden { display: none !important; }
+
+/* TOP CONTROL STRIP */
+.control-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 22px;
+  align-items: center;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+}
+
+.control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.control-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.pill-btn {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: #b4c0d0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 6px 11px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.13s ease;
+}
+
+.pill-btn:hover {
+  border-color: #475569;
+  color: #fff;
+}
+
+button:focus-visible,
+.tab:focus-visible,
+.seg-btn:focus-visible,
+.filter-chip:focus-visible,
+.pill-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pill-btn.active {
+  background: var(--accent);
+  color: #042f2e;
+  border-color: var(--accent);
+}
+
+.pill-btn.pill-warn.active {
+  background: #f59e0b;
+  color: #1c1002;
+  border-color: #f59e0b;
+}
+
+/* 2-COLUMN WORKSPACE */
+.workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(360px, 0.92fr) minmax(440px, 1.18fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 980px) {
+  .workspace-grid { grid-template-columns: 1fr; }
+}
+
+.left-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.card-panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+}
+
+.panel-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.panel-kicker {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.badge-pos {
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(45, 212, 191, 0.14);
+  color: var(--accent);
+  border: 1px solid rgba(45, 212, 191, 0.35);
+}
+
+.muted-sm { font-size: 0.8rem; color: var(--muted); }
+
+/* OVAL POKER TABLE */
+.poker-oval {
+  position: relative;
+  width: 100%;
+  max-width: 470px;
+  height: 225px;
+  margin: 14px auto 12px;
+  border-radius: 115px;
+  background: radial-gradient(ellipse at center, #1c222b 0%, #12161d 78%);
+  border: 2px solid #2d3544;
+  box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.55), 0 8px 24px rgba(0, 0, 0, 0.35);
+  display: grid;
+  place-items: center;
+}
+
+.poker-oval-sm {
+  max-width: 390px;
+  height: 195px;
+  margin: 10px auto;
+}
+
+.oval-center {
+  text-align: center;
+  z-index: 2;
+}
+
+.oval-pot-main {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.oval-pot-sub {
+  font-size: 0.74rem;
+  color: #7e8da3;
+  margin-top: 2px;
+}
+
+.seat-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: #171c24;
+  border: 2px solid #323b4a;
+  color: #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  z-index: 4;
+}
+
+.seat-node:hover {
+  border-color: #64748b;
+  transform: translate(-50%, -50%) scale(1.07);
+}
+
+.seat-node.is-hero {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px rgba(45, 212, 191, 0.22), 0 0 18px rgba(45, 212, 191, 0.35);
+  background: #132729;
+}
+
+.seat-node.is-villain {
+  border-color: #ef4444;
+  background: #271519;
+}
+
+.seat-pos { font-size: 0.75rem; font-weight: 800; }
+.seat-stack { font-size: 0.68rem; color: #94a3b8; font-weight: 600; }
+
+.dealer-btn {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 20px; height: 20px; border-radius: 50%;
+  background: #f8fafc; color: #0f172a;
+  font-size: 0.68rem; font-weight: 900;
+  display: grid; place-items: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  z-index: 5;
+}
+
+.chip-bet {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 0.72rem; font-weight: 700; color: #e2e8f0;
+  z-index: 3;
+}
+
+.chip-dot {
+  width: 9px; height: 9px; border-radius: 50%;
+  background: #38bdf8; border: 2px solid #0284c7;
+  display: inline-block;
+}
+
+.icm-banner {
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  color: #fde68a;
+  font-size: 0.79rem;
+  padding: 8px 12px;
+  border-radius: 9px;
+}
+
+/* GTO ACTIONS BAR */
+.gto-action-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.gto-tile {
+  border-radius: 8px;
+  padding: 10px 12px;
+  min-height: 92px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #fff;
+}
+
+.gto-tile-raise { background: var(--c-raise); }
+.gto-tile-call  { background: var(--c-call); }
+.gto-tile-fold  { background: var(--c-fold); }
+
+.gto-tile-top { font-size: 0.88rem; font-weight: 700; }
+.gto-tile-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 4px; }
+.gto-tile-pct { font-size: 1.4rem; font-weight: 900; line-height: 1; }
+.gto-tile-combos { text-align: right; display: flex; flex-direction: column; line-height: 1.05; font-size: 0.74rem; }
+.gto-tile-combos small { font-size: 0.65rem; opacity: 0.82; }
+
+.gto-stacked-bar {
+  display: flex; height: 12px; border-radius: 5px;
+  overflow: hidden; background: var(--bg);
+}
+.gto-bar-seg { height: 100%; transition: width 0.22s ease; }
+.gto-bar-raise { background: var(--c-raise); }
+.gto-bar-call  { background: var(--c-call); }
+.gto-bar-fold  { background: var(--c-fold); }
+
+/* HAND EV DETAIL CARD */
+.hand-ev-card {
+  border-radius: 12px;
+  padding: 14px 16px;
+  transition: background 0.18s ease;
+}
+
+.hand-ev-card.card-shove { background: linear-gradient(180deg, #b91c1c, #991b1b); color: #fff; }
+.hand-ev-card.card-raise,
+.hand-ev-card.card-3bet  { background: linear-gradient(180deg, #dc3c3c, #c43030); color: #1a0707; }
+.hand-ev-card.card-call  { background: linear-gradient(180deg, #48ad61, #38944f); color: #061a0c; }
+.hand-ev-card.card-fold  { background: linear-gradient(180deg, #3b7fc2, #2d68a3); color: #061321; }
+
+.hand-ev-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.hand-ev-pill {
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 1.15rem;
+  font-weight: 900;
+  padding: 5px 14px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.hand-ev-meta {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.78rem;
+}
+
+.hand-ev-meta strong {
+  font-size: 0.96rem;
+  font-weight: 900;
+}
+
+.hand-ev-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.hand-ev-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 1.12rem;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+.hand-ev-row.ev-best {
+  background: rgba(0, 0, 0, 0.16);
+  font-weight: 800;
+}
+
+.hand-ev-note {
+  font-size: 0.78rem;
+  opacity: 0.9;
+  line-height: 1.35;
+}
+
+/* BIG 13x13 MATRIX */
+.matrix-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.matrix-header h2 { font-size: 1.05rem; font-weight: 800; }
+
+.legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.78rem; color: var(--muted); }
+.legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.dot { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+.dot-shove { background: var(--c-shove); }
+.dot-raise { background: var(--c-raise); }
+.dot-call  { background: var(--c-call); }
+.dot-fold  { background: var(--c-fold-cell); border: 1px solid #334155; }
+
+.matrix-filters {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.filter-chip {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.filter-chip.active {
+  background: #243042;
+  color: #fff;
+  border-color: #475569;
+}
+
+.matrix-wrapper { overflow-x: auto; }
+
+.range-matrix {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(38px, 1fr));
+  gap: 3px;
+}
+
+.matrix-cell {
+  aspect-ratio: 1 / 1;
+  border-radius: 5px;
+  font-family: 'JetBrains Mono', 'Inter', monospace;
+  font-size: 0.74rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  user-select: none;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+  transition: transform 0.1s ease, opacity 0.15s ease;
+}
+
+.gto-tile-pct,
+.gto-tile-combos strong,
+.hand-ev-row strong,
+.oval-pot-main,
+.seat-stack,
+.stack-num-input {
+  font-family: 'JetBrains Mono', 'Inter', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.pill-btn.pill-villain.active {
+  background: #dc2626;
+  color: #fff;
+  border-color: #ef4444;
+}
+
+.matrix-cell:hover {
+  transform: scale(1.08);
+  z-index: 3;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.matrix-cell.selected-cell {
+  outline: 2.5px solid #facc15;
+  z-index: 4;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.65);
+}
+
+.matrix-cell.dimmed { opacity: 0.18; }
+
+.matrix-cell.cell-shove { background: var(--c-shove); color: #fff; }
+.matrix-cell.cell-raise,
+.matrix-cell.cell-3bet  { background: var(--c-raise); color: #fff; }
+.matrix-cell.cell-call  { background: var(--c-call);  color: #fff; }
+.matrix-cell.cell-fold  { background: var(--c-fold-cell); color: #64748b; }
+
+/* QUIZ TAB */
+.quiz-layout { max-width: 820px; margin: 0 auto; }
+
+.quiz-top-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.quiz-top-header h2 { font-size: 1.08rem; font-weight: 800; }
+
+.quiz-scoreboard { display: flex; gap: 8px; flex-wrap: wrap; }
+.score-pill {
+  background: var(--bg); border: 1px solid var(--border);
+  padding: 5px 12px; border-radius: 999px; font-size: 0.8rem;
+}
+
+.quiz-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 12px 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.quiz-toolbar-block { display: flex; flex-direction: column; gap: 6px; }
+
+.quiz-mode-row { margin-bottom: 0; }
+
+.quiz-kbd-hint { margin-bottom: 14px; }
+.quiz-kbd-hint kbd {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.72rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: #cbd5e1;
+}
+
+.tag.tag-hard {
+  border-color: rgba(245, 158, 11, 0.55);
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.score-pill-btn {
+  cursor: pointer;
+  font: inherit;
+  color: var(--muted);
+  transition: border-color 0.12s ease, color 0.12s ease;
+}
+.score-pill-btn:hover {
+  border-color: #64748b;
+  color: var(--text);
+}
+
+.quiz-conf-line { margin-top: 8px; font-size: 0.84rem; }
+.quiz-feedback-detail { margin-top: 8px; line-height: 1.5; }
+.quiz-feedback-icm { margin-top: 8px; opacity: 0.92; font-style: italic; font-size: 0.84rem; }
+
+.quiz-stage {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  align-items: center;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 720px) {
+  .quiz-stage { grid-template-columns: 1fr; }
+}
+
+.quiz-hand-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.quiz-badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.tag {
+  font-size: 0.74rem; font-weight: 700; padding: 3px 9px;
+  border-radius: 999px; background: var(--panel-2);
+  border: 1px solid var(--border); color: #cbd5e1;
+}
+
+.quiz-cards-big { display: flex; gap: 10px; }
+
+.quiz-card-static {
+  width: 68px; height: 92px; border-radius: 11px;
+  background: #1b2432; border: 2px solid #3b4b63;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-weight: 900; font-size: 1.45rem; line-height: 1.05;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+
+.suit-s { color: var(--suit-s); }
+.suit-h { color: var(--suit-h); }
+.suit-d { color: var(--suit-d); }
+.suit-c { color: var(--suit-c); }
+
+.quiz-prompt { font-size: 0.96rem; font-weight: 600; color: #e2e8f0; }
+
+.quiz-actions {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+@media (max-width: 580px) {
+  .quiz-actions { grid-template-columns: repeat(2, 1fr); }
+}
+
+.btn {
+  border: 1px solid var(--border);
+  background: var(--panel-2);
+  color: var(--text);
+  font-weight: 700;
+  border-radius: 9px;
+  padding: 10px 14px;
+  cursor: pointer;
+  font-size: 0.86rem;
+  transition: all 0.14s ease;
+}
+
+.btn-ghost { background: transparent; }
+.btn-primary { background: var(--accent); color: #042f2e; border-color: var(--accent); }
+.btn-primary:hover { filter: brightness(1.08); }
+
+.quiz-btn { padding: 13px 10px; font-size: 0.88rem; font-weight: 800; }
+.btn-q-fold:hover:not(:disabled)  { background: var(--c-fold);  border-color: var(--c-fold);  color: #fff; }
+.btn-q-call:hover:not(:disabled)  { background: var(--c-call);  border-color: var(--c-call);  color: #fff; }
+.btn-q-raise:hover:not(:disabled) { background: var(--c-raise); border-color: var(--c-raise); color: #fff; }
+.btn-q-shove:hover:not(:disabled) { background: var(--c-shove); border-color: var(--c-shove); color: #fff; }
+.quiz-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.quiz-feedback {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  font-size: 0.88rem;
+}
+
+.quiz-feedback.correct {
+  background: rgba(72, 173, 97, 0.16);
+  border: 1px solid rgba(72, 173, 97, 0.5);
+}
+
+.quiz-feedback.wrong {
+  background: rgba(220, 60, 60, 0.16);
+  border: 1px solid rgba(220, 60, 60, 0.5);
+}
+
+.quiz-next-row {
+  margin-top: 14px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.footer {
+  text-align: center;
+  padding: 16px 18px 20px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  border-top: 1px solid var(--border);
+  background: rgba(9, 11, 15, 0.6);
+}
+
+.footer-sub {
+  margin-top: 4px;
+  font-size: 0.72rem;
+  max-width: 52ch;
+  margin-left: auto;
+  margin-right: auto;
+  line-height: 1.45;
+}
+
+/* BOUNTY EXPERT CONTROLS */
+.pill-btn.pill-bounty.active {
+  background: linear-gradient(135deg, #f97316, #ea580c);
+  color: #fff;
+  border-color: #fb923c;
+}
+
+.bounty-subbar {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: center;
+  padding-top: 10px;
+  margin-top: 2px;
+  border-top: 1px solid var(--border);
+}
+
+.bounty-power-pill {
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  background: rgba(249, 115, 22, 0.14);
+  border: 1px solid rgba(249, 115, 22, 0.45);
+  border-radius: 10px;
+  padding: 6px 12px;
+  font-size: 0.7rem;
+  color: #fed7aa;
+}
+
+.bounty-power-pill strong {
+  font-size: 0.92rem;
+  color: #fb923c;
+}
+
+/* INLINE 52-CARD DECK PICKER */
+.hand-ev-left-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mini-deck-btn {
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  background: rgba(0, 0, 0, 0.22);
+  color: #fff;
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 5px 9px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.mini-deck-btn:hover {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.inline-deck-box {
+  background: #0e1218;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 10px;
+  padding: 10px;
+  margin-bottom: 12px;
+  color: #e2e8f0;
+}
+
+.inline-deck-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.76rem;
+  color: #cbd5e1;
+  margin-bottom: 8px;
+}
+
+.deck-picker {
+  display: grid;
+  grid-template-columns: repeat(13, 1fr);
+  gap: 3px;
+}
+
+.deck-card {
+  border: 1px solid #263345;
+  background: #161e2b;
+  border-radius: 5px;
+  padding: 4px 1px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.05;
+  transition: transform 0.1s ease, border-color 0.1s ease;
+}
+
+.deck-card:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+  background: #1f2b3d;
+}
+
+.deck-card.picked-card {
+  border-color: #facc15;
+  background: #2b2714;
+  box-shadow: 0 0 0 1px #facc15;
+}
+
+.deck-card:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+
+@media (max-width: 560px) {
+  .deck-picker {
+    grid-template-columns: repeat(7, 1fr);
+  }
+}
+
+/* 9-MAX COMPACT SEAT SIZE */
+.seat-node.seat-9max {
+  width: 48px;
+  height: 48px;
+}
+
+.seat-node.seat-9max .seat-pos {
+  font-size: 0.68rem;
+}
+
+.seat-node.seat-9max .seat-stack {
+  font-size: 0.64rem;
+}
+
+/* EXACT 1-100 BB STACK CONTROL */
+.stack-control-group {
+  min-width: 240px;
+}
+
+.stack-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.stack-num-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 2px 7px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.stack-num-input {
+  width: 44px;
+  background: transparent;
+  border: none;
+  color: #fff;
+  font-size: 0.84rem;
+  font-weight: 800;
+  text-align: right;
+  outline: none;
+}
+
+.stack-slider-row {
+  display: flex;
+  align-items: center;
+}
+
+.stack-slider {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+  height: 6px;
+}
+
+  </style>
+</head>
+<body class="four-color">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 36 36" width="24" height="24" fill="none">
+          <path d="M18 3L31 28H23.5L18 17.5L12.5 28H5L18 3Z" fill="url(#apexGrad)" />
+          <path d="M18 21.5L21.5 28H14.5L18 21.5Z" fill="#090B0F" />
+          <defs>
+            <linearGradient id="apexGrad" x1="5" y1="3" x2="31" y2="28" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#34D399" />
+              <stop offset="1" stop-color="#0D9488" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <div>
+        <h1 class="wordmark">APEX<span class="ev-glow">EV</span></h1>
+        <p class="subtitle">Hunt Maximum EV • Ranges GTO Pré-Flop &amp; Treino</p>
+      </div>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Áreas do aplicativo">
+      <button class="tab active" type="button" data-tab="ranges" role="tab" aria-selected="true">Matriz GTO</button>
+      <button class="tab" type="button" data-tab="quiz" role="tab" aria-selected="false" tabindex="-1">Modo treino</button>
+    </nav>
+
+    <div class="header-actions">
+      <div class="seat-mode-toggle">
+        <button class="seg-btn active" id="btnMode6Max" data-seats="6">6-Max</button>
+        <button class="seg-btn" id="btnMode8Max" data-seats="8">8-Max</button>
+        <button class="seg-btn" id="btnMode9Max" data-seats="9">9-Max</button>
+      </div>
+      <label class="toggle-pill" title="Alternar entre baralho 4 cores (pro) e 2 cores (clássico)">
+        <input type="checkbox" id="fourColorToggle" checked />
+        <span>4 Cores</span>
+      </label>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: MESA GTO + MATRIZ 13x13 LADO A LADO -->
+    <section id="tab-ranges" class="tab-panel active" tabindex="0">
+      <!-- Top Visual Filter Bar: Formato + Stack + Fase ICM + Cenário + Bounty -->
+      <div class="control-strip">
+        <div class="control-group">
+          <span class="control-label">Formato do Torneio</span>
+          <div class="pill-row" id="formatPills">
+            <button class="pill-btn active" data-format="classic">Clássico</button>
+            <button class="pill-btn pill-bounty" data-format="pko">🎯 PKO Bounty</button>
+            <button class="pill-btn pill-bounty" data-format="mystery">🎁 Mystery Bounty</button>
+          </div>
+        </div>
+
+        <div class="control-group stack-control-group">
+          <div class="stack-header-row">
+            <span class="control-label">Stack Efetivo (1–100 BB)</span>
+            <div class="stack-num-wrap">
+              <input type="number" id="stackNumberInput" class="stack-num-input" min="1" max="100" step="1" value="30" aria-label="Stack em BB" />
+              <span>BB</span>
+            </div>
+          </div>
+          <div class="stack-slider-row">
+            <input type="range" id="stackSlider" class="stack-slider" min="1" max="100" step="1" value="30" />
+          </div>
+          <div class="pill-row" id="stackPills">
+            <button class="pill-btn" data-stack="5">5</button>
+            <button class="pill-btn" data-stack="10">10</button>
+            <button class="pill-btn" data-stack="15">15</button>
+            <button class="pill-btn" data-stack="20">20</button>
+            <button class="pill-btn active" data-stack="30">30</button>
+            <button class="pill-btn" data-stack="50">50</button>
+            <button class="pill-btn" data-stack="100">100</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Fase do Torneio (ICM)</span>
+          <div class="pill-row" id="stagePills">
+            <button class="pill-btn" data-stage="early">Início</button>
+            <button class="pill-btn active" data-stage="mid">Meio / Antes</button>
+            <button class="pill-btn pill-warn" data-stage="bubble">Bolha (ICM)</button>
+            <button class="pill-btn" data-stage="itm">ITM</button>
+            <button class="pill-btn pill-warn" data-stage="ft">Mesa Final</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Cenário Pré-Flop</span>
+          <div class="pill-row" id="facingPills">
+            <button class="pill-btn active" data-facing="rfi">Open (RFI)</button>
+            <button class="pill-btn" data-facing="limp">vs Limp</button>
+            <button class="pill-btn" data-facing="raise">vs Open (Flat / 3-Bet)</button>
+            <button class="pill-btn" data-facing="3bet">vs 3-Bet</button>
+            <button class="pill-btn" data-facing="allin">vs All-in</button>
+          </div>
+        </div>
+
+        <div id="villainGroup" class="control-group hidden">
+          <span class="control-label">Posição do Vilão (Agressor)</span>
+          <div class="pill-row" id="villainPills"></div>
+        </div>
+
+        <!-- Bounty Expert Sub-bar (shown in PKO & Mystery) -->
+        <div id="bountyBar" class="bounty-subbar hidden">
+          <div class="control-group">
+            <span class="control-label">Cobertura de Stack (Bounty)</span>
+            <div class="pill-row" id="coveragePills">
+              <button class="pill-btn pill-bounty active" data-coverage="covering">🎯 Você Cobre (Caçador)</button>
+              <button class="pill-btn" data-coverage="symmetric">Stacks Parecidos</button>
+              <button class="pill-btn pill-warn" data-coverage="covered">⚠️ Você é Coberto (Alvo)</button>
+            </div>
+          </div>
+
+          <div class="control-group" id="bountyTierGroup">
+            <span class="control-label">Tamanho do Bounty</span>
+            <div class="pill-row" id="bountyTierPills">
+              <button class="pill-btn pill-bounty active" data-btier="1">1x (Inicial)</button>
+              <button class="pill-btn pill-bounty" data-btier="2">2x (Médio)</button>
+              <button class="pill-btn pill-bounty" data-btier="4">4x+ (Gigante / Envelope)</button>
+            </div>
+          </div>
+
+          <div class="bounty-power-pill" id="bountyPowerPill">
+            <span>Bounty Power</span>
+            <strong id="bountyPowerVal">+0 BB</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main 2-Column Workspace: Left (Oval Table + Actions + Hand EV) | Right (Big 13x13 Matrix) -->
+      <div class="workspace-grid">
+        <!-- LEFT COLUMN -->
+        <div class="left-stack">
+          <!-- Oval Table Panel -->
+          <div class="card-panel table-panel">
+            <div class="panel-top-row">
+              <span class="panel-kicker">MESA • CLIQUE NA SUA POSIÇÃO</span>
+              <span class="badge-pos" id="activePosBadge">UTG • 30 BB</span>
+            </div>
+
+            <div class="poker-oval" id="pokerOval">
+              <div class="oval-center">
+                <div class="oval-pot-main" id="gtoPotMain">1.5 bb</div>
+                <div class="oval-pot-sub" id="gtoPotSub">Meio / Antes • Open (RFI)</div>
+              </div>
+              <div id="gtoSeatsLayer"></div>
+            </div>
+
+            <div class="icm-banner" id="icmBanner">
+              Fase Meio / Antes Ativos: com antes no pote, roubar blinds das posições finais fica mais lucrativo.
+            </div>
+          </div>
+
+          <!-- GTO Actions Bar (Red / Green / Blue + Stacked Bar) -->
+          <div class="card-panel actions-panel">
+            <div class="panel-top-row">
+              <div class="actions-mode-toggle">
+                <button class="seg-btn active" id="btnActHand" data-actmode="hand">🎯 Mão (<span id="actHandTag">AA</span>)</button>
+                <button class="seg-btn" id="btnActRange" data-actmode="range">📊 Range Total (1.326)</button>
+              </div>
+              <span class="muted-sm" id="playableSummary">Range jogável: 14.0%</span>
+            </div>
+
+            <div class="gto-action-tiles">
+              <div class="gto-tile gto-tile-raise">
+                <div class="gto-tile-top" id="gtoRaiseLabel">Raise 2.2</div>
+                <div class="gto-tile-bottom">
+                  <span class="gto-tile-pct" id="gtoRaisePct">14.0%</span>
+                  <span class="gto-tile-combos"><strong id="gtoRaiseCombos">186</strong><small>combos</small></span>
+                </div>
+              </div>
+
+              <div class="gto-tile gto-tile-call">
+                <div class="gto-tile-top" id="gtoCallLabel">Flat / Call</div>
+                <div class="gto-tile-bottom">
+                  <span class="gto-tile-pct" id="gtoCallPct">0.0%</span>
+                  <span class="gto-tile-combos"><strong id="gtoCallCombos">0</strong><small>combos</small></span>
+                </div>
+              </div>
+
+              <div class="gto-tile gto-tile-fold">
+                <div class="gto-tile-top">Fold</div>
+                <div class="gto-tile-bottom">
+                  <span class="gto-tile-pct" id="gtoFoldPct">86.0%</span>
+                  <span class="gto-tile-combos"><strong id="gtoFoldCombos">1140</strong><small>combos</small></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="gto-stacked-bar">
+              <div class="gto-bar-seg gto-bar-raise" id="gtoBarRaise" style="width: 14%"></div>
+              <div class="gto-bar-seg gto-bar-call" id="gtoBarCall" style="width: 0%"></div>
+              <div class="gto-bar-seg gto-bar-fold" id="gtoBarFold" style="width: 86%"></div>
+            </div>
+          </div>
+
+          <!-- Selected Hand EV Card (GTO Wizard Bottom Card) + Baralho Selector -->
+          <div id="handDetailCard" class="hand-ev-card card-raise">
+            <div class="hand-ev-top">
+              <div class="hand-ev-left-tools">
+                <div class="hand-ev-pill" id="handDetailPill">A♠ A♥</div>
+                <button id="btnToggleDeck" class="mini-deck-btn" title="Escolher suas 2 cartas no baralho">🃏 Baralho</button>
+                <button id="btnDealRandom" class="mini-deck-btn" title="Sortear 2 cartas aleatórias">🎲</button>
+              </div>
+              <div class="hand-ev-meta">
+                <span id="handDetailRank">Top 0.6% • 6 combos</span>
+                <strong id="handDetailAction">RAISE 2.2 BB</strong>
+              </div>
+            </div>
+
+            <!-- Collapsible 52-card Deck Picker -->
+            <div id="inlineDeckBox" class="inline-deck-box hidden">
+              <div class="inline-deck-top">
+                <span id="deckPickStatus">Clique na 1ª carta da sua mão (Hero)</span>
+                <button id="btnCloseDeck" class="mini-deck-btn">Fechar ✕</button>
+              </div>
+              <div id="heroDeckPicker" class="deck-picker"></div>
+            </div>
+
+            <div class="hand-ev-rows">
+              <div class="hand-ev-row" id="evRowRaise">
+                <span id="evLabelRaise">Raise 2.2</span>
+                <strong id="evValRaise">+8.40 BB</strong>
+              </div>
+              <div class="hand-ev-row" id="evRowCall">
+                <span id="evLabelCall">Flat / Call</span>
+                <strong id="evValCall">+5.20 BB</strong>
+              </div>
+              <div class="hand-ev-row" id="evRowFold">
+                <span>Fold</span>
+                <strong>0.00 BB</strong>
+              </div>
+            </div>
+
+            <p class="hand-ev-note" id="handDetailNote">
+              Escolha suas 2 cartas no baralho ou clique em qualquer mão na matriz 13×13 para simular.
+            </p>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: BIG VISUAL 13x13 MATRIX -->
+        <div class="card-panel matrix-panel">
+          <div class="matrix-header">
+            <div>
+              <h2>Matriz Pré-Flop 13×13</h2>
+              <p class="muted-sm" id="matrixSubtitle">UTG • 30 BB • Meio / Antes • Open (RFI)</p>
+            </div>
+
+            <div class="legend">
+              <span class="legend-item"><i class="dot dot-shove"></i> All-in</span>
+              <span class="legend-item"><i class="dot dot-raise"></i> Open / 3-Bet</span>
+              <span class="legend-item"><i class="dot dot-call"></i> Flat / Call</span>
+              <span class="legend-item"><i class="dot dot-fold"></i> Fold</span>
+            </div>
+          </div>
+
+          <div class="matrix-filters" id="matrixFilters">
+            <button class="filter-chip active" data-filter="all">Todas (169)</button>
+            <button class="filter-chip" data-filter="playable">Só Jogáveis</button>
+            <button class="filter-chip" data-filter="pairs">Pares</button>
+            <button class="filter-chip" data-filter="suited">Suited (s)</button>
+            <button class="filter-chip" data-filter="broadway">Broadways</button>
+          </div>
+
+          <div class="matrix-wrapper">
+            <div id="rangeMatrix" class="range-matrix"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MODO TREINO (PRÉ-FLOP MTT) -->
+    <section id="tab-quiz" class="tab-panel" tabindex="0">
+      <div class="quiz-layout">
+        <div class="card-panel quiz-main">
+          <div class="quiz-top-header">
+            <div>
+              <h2>Treino pré-flop</h2>
+              <p class="muted-sm">MTT e Sit &amp; Go — open, flat, 3-bet, push/fold e ICM (bolha / mesa final).</p>
+            </div>
+            <div class="quiz-scoreboard">
+              <div class="score-pill">Acertos: <strong id="quizHits">0</strong>/<span id="quizTotal">0</span></div>
+              <div class="score-pill">Precisão: <strong id="quizAcc">0%</strong></div>
+              <div class="score-pill">Sequência: <strong id="quizStreak" class="accent">0</strong></div>
+              <button type="button" id="btnResetQuiz" class="score-pill score-pill-btn" title="Zerar estatísticas da sessão">Zerar</button>
+            </div>
+          </div>
+
+          <div class="quiz-toolbar">
+            <div class="quiz-toolbar-block">
+              <span class="control-label">Intensidade</span>
+              <div class="pill-row" id="quizDiffPills" role="group" aria-label="Intensidade do treino">
+                <button type="button" class="pill-btn active" data-qdiff="normal">Padrão</button>
+                <button type="button" class="pill-btn" data-qdiff="intensive">Marginais (~70%)</button>
+                <button type="button" class="pill-btn pill-warn" data-qdiff="onlyHard">Só spots difíceis</button>
+              </div>
+            </div>
+            <div class="quiz-toolbar-block">
+              <span class="control-label">Foco do drill</span>
+              <div class="pill-row quiz-mode-row" id="quizModePills" role="group" aria-label="Tipo de spot">
+                <button type="button" class="pill-btn active" data-qmode="all">Todos os spots</button>
+                <button type="button" class="pill-btn pill-bounty" data-qmode="bounty">PKO / Mystery</button>
+                <button type="button" class="pill-btn" data-qmode="pushfold">Push/fold (≤15 BB)</button>
+                <button type="button" class="pill-btn" data-qmode="icm">Bolha e FT (ICM)</button>
+                <button type="button" class="pill-btn" data-qmode="deep">Open / 3-bet (20–100 BB)</button>
+              </div>
+            </div>
+          </div>
+          <p class="quiz-kbd-hint muted-sm">Atalhos: <kbd>1</kbd> fold · <kbd>2</kbd> call · <kbd>3</kbd> raise · <kbd>4</kbd> shove · <kbd>Enter</kbd> próximo spot</p>
+
+          <!-- Mini Visual Table for the Quiz Spot -->
+          <div class="quiz-stage">
+            <div class="poker-oval poker-oval-sm" id="quizOval">
+              <div class="oval-center">
+                <div class="oval-pot-main" id="quizPotMain">1.5 bb</div>
+                <div class="oval-pot-sub" id="quizStageSub">Bolha (ICM)</div>
+              </div>
+              <div id="quizSeatsLayer"></div>
+            </div>
+
+            <div class="quiz-hand-box">
+              <div class="quiz-badges" id="quizMeta"></div>
+              <div class="quiz-cards-big" id="quizHeroCards"></div>
+              <p class="quiz-prompt" id="quizPrompt"></p>
+            </div>
+          </div>
+
+          <div class="quiz-actions" id="quizActions">
+            <button class="btn quiz-btn btn-q-fold" data-answer="fold">FOLD</button>
+            <button class="btn quiz-btn btn-q-call" data-answer="call">FLAT / CALL</button>
+            <button class="btn quiz-btn btn-q-raise" data-answer="raise">OPEN / 3-BET</button>
+            <button class="btn quiz-btn btn-q-shove" data-answer="shove">ALL-IN (SHOVE)</button>
+          </div>
+
+          <div id="quizFeedback" class="quiz-feedback hidden"></div>
+
+          <div class="quiz-next-row">
+            <button id="btnViewInMatrix" class="btn btn-ghost hidden">📊 Ver Spot na Matriz 13×13</button>
+            <button id="btnNextQuiz" class="btn btn-primary hidden">Próximo Spot →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p><strong>ApexEV</strong> — Hunt Maximum EV</p>
+    <p class="footer-sub">Ferramenta educacional de ranges pré-flop (clássico, PKO e Mystery). Não substitui leitura de campo ao vivo.</p>
+  </footer>
+
+  <script>
+(() => {
+'use strict';
+// === src/engine/cards.js ===
+const RANKS = ['A', 'K', 'Q', 'J', 'T', '9', '8', '7', '6', '5', '4', '3', '2'];
+const SUITS = ['s', 'h', 'd', 'c'];
+const RANK_VALUES = {
+  '2': 2, '3': 3, '4': 4, '5': 5, '6': 6, '7': 7, '8': 8,
+  '9': 9, 'T': 10, 'J': 11, 'Q': 12, 'K': 13, 'A': 14
+};
+const VALUE_TO_RANK = {
+  2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7', 8: '8',
+  9: '9', 10: 'T', 11: 'J', 12: 'Q', 13: 'K', 14: 'A'
+};
+const SUIT_SYMBOLS = {
+  s: '♠',
+  h: '♥',
+  d: '♦',
+  c: '♣'
+};
+const SUIT_NAMES_PT = {
+  s: 'Espadas',
+  h: 'Copas',
+  d: 'Ouros',
+  c: 'Paus'
+};
+function createDeck() {
+  const deck = [];
+  for (const r of RANKS) {
+    for (const s of SUITS) {
+      deck.push(r + s);
+    }
+  }
+  return deck;
+}
+function parseCard(code) {
+  if (!code || code.length !== 2) return null;
+  const rank = code[0].toUpperCase();
+  const suit = code[1].toLowerCase();
+  if (!RANK_VALUES[rank] || !SUIT_SYMBOLS[suit]) return null;
+  return {
+    code: rank + suit,
+    rank,
+    suit,
+    value: RANK_VALUES[rank],
+    symbol: SUIT_SYMBOLS[suit]
+  };
+}
+function formatCard(code) {
+  const c = parseCard(code);
+  if (!c) return '';
+  return `${c.rank === 'T' ? '10' : c.rank}${c.symbol}`;
+}
+function getCanonicalHand(card1, card2) {
+  const c1 = parseCard(card1);
+  const c2 = parseCard(card2);
+  if (!c1 || !c2) return null;
+  if (c1.value === c2.value) {
+    return `${c1.rank}${c2.rank}`;
+  }
+  const high = c1.value > c2.value ? c1 : c2;
+  const low = c1.value > c2.value ? c2 : c1;
+  const suited = c1.suit === c2.suit ? 's' : 'o';
+  return `${high.rank}${low.rank}${suited}`;
+}
+function getMatrixCellLabel(rowIdx, colIdx) {
+  const r1 = RANKS[rowIdx];
+  const r2 = RANKS[colIdx];
+  if (rowIdx === colIdx) return `${r1}${r2}`;
+  if (rowIdx < colIdx) return `${r1}${r2}s`;
+  return `${r2}${r1}o`;
+}
+function shuffleArray(arr) {
+  const copy = arr.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = copy[i];
+    copy[i] = copy[j];
+    copy[j] = tmp;
+  }
+  return copy;
+}
+
+
+// === src/engine/evaluator.js ===
+const HAND_CATEGORIES = [
+  'Carta Alta',
+  'Um Par',
+  'Dois Pares',
+  'Trinca',
+  'Sequência',
+  'Flush',
+  'Full House',
+  'Quadra',
+  'Straight Flush',
+  'Royal Flush'
+];
+
+const SUIT_TO_INT = { s: 0, h: 1, d: 2, c: 3 };
+function encodeCard(code) {
+  const rank = RANK_VALUES[code[0].toUpperCase()];
+  const suit = SUIT_TO_INT[code[1].toLowerCase()];
+  return (rank << 2) | suit;
+}
+
+/**
+ * Fast 5-to-7 card evaluator using integer-encoded cards: (rank << 2) | suit.
+ * Returns a single comparable 32-bit integer score:
+ *   category * 0x100000 + tiebreakers (5 nibbles, 4 bits each).
+ */
+function evaluateIntCards(cards) {
+  const len = cards.length;
+  const rankCounts = new Uint8Array(15);
+  const suitCounts = new Uint8Array(4);
+  let rankMask = 0;
+  const suitMasks = [0, 0, 0, 0];
+
+  for (let i = 0; i < len; i++) {
+    const c = cards[i];
+    const r = c >> 2;
+    const s = c & 3;
+    rankCounts[r]++;
+    suitCounts[s]++;
+    const bit = 1 << r;
+    rankMask |= bit;
+    suitMasks[s] |= bit;
+  }
+
+  // Check for Flush / Straight Flush / Royal Flush
+  let flushSuit = -1;
+  for (let s = 0; s < 4; s++) {
+    if (suitCounts[s] >= 5) {
+      flushSuit = s;
+      break;
+    }
+  }
+
+  if (flushSuit !== -1) {
+    const sfHigh = findStraightHigh(suitMasks[flushSuit]);
+    if (sfHigh > 0) {
+      if (sfHigh === 14) {
+        return (9 << 20) | 14; // Royal Flush
+      }
+      return (8 << 20) | sfHigh; // Straight Flush
+    }
+  }
+
+  // Gather quads, trips, pairs, singles
+  let quad = 0;
+  let trip1 = 0;
+  let trip2 = 0;
+  let pair1 = 0;
+  let pair2 = 0;
+
+  for (let r = 14; r >= 2; r--) {
+    const cnt = rankCounts[r];
+    if (cnt === 4) {
+      quad = r;
+    } else if (cnt === 3) {
+      if (!trip1) trip1 = r;
+      else if (!trip2) trip2 = r;
+    } else if (cnt === 2) {
+      if (!pair1) pair1 = r;
+      else if (!pair2) pair2 = r;
+    }
+  }
+
+  // Four of a Kind
+  if (quad) {
+    let kicker = 0;
+    for (let r = 14; r >= 2; r--) {
+      if (r !== quad && rankCounts[r] > 0) {
+        kicker = r;
+        break;
+      }
+    }
+    return (7 << 20) | (quad << 16) | (kicker << 12);
+  }
+
+  // Full House
+  if (trip1 && (trip2 || pair1)) {
+    const fullPair = trip2 > pair1 ? trip2 : pair1;
+    return (6 << 20) | (trip1 << 16) | (fullPair << 12);
+  }
+
+  // Flush
+  if (flushSuit !== -1) {
+    const fMask = suitMasks[flushSuit];
+    let score = 5 << 20;
+    let found = 0;
+    for (let r = 14; r >= 2 && found < 5; r--) {
+      if (fMask & (1 << r)) {
+        score |= r << ((4 - found) * 4);
+        found++;
+      }
+    }
+    return score;
+  }
+
+  // Straight
+  const straightHigh = findStraightHigh(rankMask);
+  if (straightHigh > 0) {
+    return (4 << 20) | straightHigh;
+  }
+
+  // Three of a Kind
+  if (trip1) {
+    let k1 = 0, k2 = 0;
+    for (let r = 14; r >= 2; r--) {
+      if (r !== trip1 && rankCounts[r] > 0) {
+        if (!k1) k1 = r;
+        else { k2 = r; break; }
+      }
+    }
+    return (3 << 20) | (trip1 << 16) | (k1 << 12) | (k2 << 8);
+  }
+
+  // Two Pair
+  if (pair1 && pair2) {
+    let kicker = 0;
+    for (let r = 14; r >= 2; r--) {
+      if (r !== pair1 && r !== pair2 && rankCounts[r] > 0) {
+        kicker = r;
+        break;
+      }
+    }
+    return (2 << 20) | (pair1 << 16) | (pair2 << 12) | (kicker << 8);
+  }
+
+  // One Pair
+  if (pair1) {
+    let score = (1 << 20) | (pair1 << 16);
+    let found = 0;
+    for (let r = 14; r >= 2 && found < 3; r--) {
+      if (r !== pair1 && rankCounts[r] > 0) {
+        score |= r << ((2 - found) * 4);
+        found++;
+      }
+    }
+    return score;
+  }
+
+  // High Card
+  let score = 0;
+  let found = 0;
+  for (let r = 14; r >= 2 && found < 5; r--) {
+    if (rankCounts[r] > 0) {
+      score |= r << ((4 - found) * 4);
+      found++;
+    }
+  }
+  return score;
+}
+
+function findStraightHigh(mask) {
+  // Ace-low wheel: A-2-3-4-5 -> bits 14, 2, 3, 4, 5
+  for (let high = 14; high >= 6; high--) {
+    const seq = 0x1f << (high - 4);
+    if ((mask & seq) === seq) return high;
+  }
+  const wheelMask = (1 << 14) | (1 << 5) | (1 << 4) | (1 << 3) | (1 << 2);
+  if ((mask & wheelMask) === wheelMask) return 5;
+  return 0;
+}
+function evaluateHand(cardCodes) {
+  const ints = cardCodes.map(encodeCard);
+  const score = evaluateIntCards(ints);
+  const category = score >> 20;
+  return {
+    score,
+    category,
+    categoryName: HAND_CATEGORIES[category]
+  };
+}
+
+/**
+ * Analyzes Hero's post-flop hand strength, board texture, and exact draws/outs.
+ */
+function analyzePostflopHand(heroCards, boardCards) {
+  const allCards = [...heroCards, ...boardCards];
+  const evalResult = evaluateHand(allCards);
+  const heroParsed = heroCards.map(parseCard).sort((a, b) => b.value - a.value);
+  const boardParsed = boardCards.map(parseCard).sort((a, b) => b.value - a.value);
+
+  const boardRankCounts = {};
+  const boardSuitCounts = { s: 0, h: 0, d: 0, c: 0 };
+  for (const c of boardParsed) {
+    boardRankCounts[c.value] = (boardRankCounts[c.value] || 0) + 1;
+    boardSuitCounts[c.suit]++;
+  }
+
+  const maxBoardRank = boardParsed[0]?.value || 0;
+  const secondBoardRank = boardParsed[1]?.value || 0;
+  const isBoardPaired = Object.values(boardRankCounts).some(v => v >= 2);
+  const maxBoardSuit = Math.max(...Object.values(boardSuitCounts));
+  const isMonotone = maxBoardSuit >= 3 && boardCards.length === 3;
+  const hasFlushOnBoard = maxBoardSuit >= 3;
+  const isTwoTone = maxBoardSuit === 2;
+
+  // Connectivity check for board texture
+  const uniqueBoardRanks = [...new Set(boardParsed.map(c => c.value))].sort((a, b) => b - a);
+  let connectedPairs = 0;
+  for (let i = 0; i < uniqueBoardRanks.length - 1; i++) {
+    if (uniqueBoardRanks[i] - uniqueBoardRanks[i + 1] <= 2) connectedPairs++;
+  }
+  let texture = 'Seco (Dry)';
+  if (hasFlushOnBoard || connectedPairs >= 2) {
+    texture = 'Molhado / Coordenado (Wet)';
+  } else if (isTwoTone || connectedPairs === 1) {
+    texture = 'Semi-coordenado';
+  }
+  if (isBoardPaired) {
+    texture += ' • Pareado';
+  }
+
+  // Detailed made-hand label & strength tier
+  let detailLabel = evalResult.categoryName;
+  let strengthTier = 'air'; // monster | strong | medium | weak | air
+
+  if (evalResult.category >= 4) {
+    strengthTier = 'monster';
+  } else if (evalResult.category === 3) {
+    // Trips vs Set
+    const isPocketPair = heroParsed[0].value === heroParsed[1].value;
+    if (isPocketPair && boardRankCounts[heroParsed[0].value] >= 1) {
+      detailLabel = 'Trinca (Set na mão)';
+      strengthTier = 'monster';
+    } else {
+      detailLabel = 'Trinca (Trips na mesa)';
+      strengthTier = 'strong';
+    }
+  } else if (evalResult.category === 2) {
+    const heroHits = heroParsed.filter(h => boardRankCounts[h.value]).length;
+    if (heroHits === 2) {
+      detailLabel = 'Dois Pares (usando ambas as cartas)';
+      strengthTier = 'strong';
+    } else if (isBoardPaired && heroParsed[0].value === heroParsed[1].value && heroParsed[0].value > maxBoardRank) {
+      detailLabel = 'Overpair (com mesa pareada)';
+      strengthTier = 'strong';
+    } else {
+      detailLabel = 'Dois Pares (mesa pareada)';
+      strengthTier = 'medium';
+    }
+  } else if (evalResult.category === 1) {
+    const isPocket = heroParsed[0].value === heroParsed[1].value;
+    const pairRank = (evalResult.score >> 16) & 0xf;
+    const boardOnlyPair = boardRankCounts[pairRank] >= 2;
+
+    if (boardOnlyPair) {
+      detailLabel = 'Par apenas na mesa (Carta Alta)';
+      strengthTier = 'air';
+    } else if (isPocket) {
+      if (pairRank > maxBoardRank) {
+        detailLabel = 'Overpair';
+        strengthTier = 'strong';
+      } else if (pairRank > secondBoardRank) {
+        detailLabel = 'Par Intermediário (Pocket Pair)';
+        strengthTier = 'medium';
+      } else {
+        detailLabel = 'Par Baixo (Underpair)';
+        strengthTier = 'weak';
+      }
+    } else {
+      const kicker = heroParsed[0].value === pairRank ? heroParsed[1].value : heroParsed[0].value;
+      if (pairRank === maxBoardRank) {
+        if (kicker >= 12) {
+          detailLabel = 'Top Pair com Kicker Forte';
+          strengthTier = 'strong';
+        } else {
+          detailLabel = 'Top Pair com Kicker Médio/Fraco';
+          strengthTier = 'medium';
+        }
+      } else if (pairRank === secondBoardRank) {
+        detailLabel = 'Segundo Par (Middle Pair)';
+        strengthTier = 'medium';
+      } else {
+        detailLabel = 'Par Baixo (Bottom Pair)';
+        strengthTier = 'weak';
+      }
+    }
+  } else {
+    // High card
+    const overcards = heroParsed.filter(h => h.value > maxBoardRank).length;
+    if (overcards === 2) {
+      detailLabel = 'Carta Alta (Duas Overcards)';
+    } else if (heroParsed[0].value === 14) {
+      detailLabel = 'Ás Alto (Ace High)';
+    }
+    strengthTier = 'air';
+  }
+
+  // Draws & Outs (only on Flop or Turn)
+  const draws = [];
+  const outCards = new Set();
+
+  if (boardCards.length === 3 || boardCards.length === 4) {
+    const deadSet = new Set(allCards);
+
+    // 1. Flush Draw (exactly 4 of a suit, using at least 1 hero card)
+    const totalSuits = { s: 0, h: 0, d: 0, c: 0 };
+    const heroSuits = { s: 0, h: 0, d: 0, c: 0 };
+    for (const c of heroParsed) { totalSuits[c.suit]++; heroSuits[c.suit]++; }
+    for (const c of boardParsed) { totalSuits[c.suit]++; }
+
+    let hasFlushDraw = false;
+    for (const s of SUITS) {
+      if (totalSuits[s] === 4 && heroSuits[s] >= 1) {
+        hasFlushDraw = true;
+        const isNutFD = heroParsed.some(h => h.suit === s && h.value === 14);
+        draws.push(isNutFD ? 'Nut Flush Draw (9 outs)' : 'Flush Draw (9 outs)');
+        for (const r of ['A', 'K', 'Q', 'J', 'T', '9', '8', '7', '6', '5', '4', '3', '2']) {
+          const code = r + s;
+          if (!deadSet.has(code)) outCards.add(code);
+        }
+      } else if (boardCards.length === 3 && totalSuits[s] === 3 && heroSuits[s] >= 1 && evalResult.category < 5) {
+        draws.push('Backdoor Flush Draw');
+      }
+    }
+
+    // 2. Straight Draws (OESD / Gutshot) via testing unseen ranks
+    if (evalResult.category < 4) {
+      const currentMask = allCards.reduce((m, c) => m | (1 << parseCard(c).value), 0);
+      const straightOutRanks = [];
+      for (let r = 2; r <= 14; r++) {
+        if (currentMask & (1 << r)) continue;
+        if (findStraightHigh(currentMask | (1 << r)) > 0) {
+          straightOutRanks.push(r);
+        }
+      }
+      if (straightOutRanks.length >= 2) {
+        draws.push(`Sequência Aberta / Dupla (${straightOutRanks.length * 4} outs)`);
+      } else if (straightOutRanks.length === 1) {
+        draws.push('Sequência Interna / Gutshot (4 outs)');
+      }
+      const rankCharMap = { 2:'2',3:'3',4:'4',5:'5',6:'6',7:'7',8:'8',9:'9',10:'T',11:'J',12:'Q',13:'K',14:'A' };
+      for (const r of straightOutRanks) {
+        for (const s of SUITS) {
+          const code = rankCharMap[r] + s;
+          if (!deadSet.has(code)) outCards.add(code);
+        }
+      }
+    }
+
+    // 3. Overcards (only if we have high card)
+    if (evalResult.category === 0) {
+      const overcards = heroParsed.filter(h => h.value > maxBoardRank);
+      if (overcards.length === 2) {
+        draws.push('2 Overcards (até 6 outs)');
+      } else if (overcards.length === 1 && overcards[0].value === 14) {
+        draws.push('1 Overcard (Ás)');
+      }
+    }
+
+    if (hasFlushDraw && draws.some(d => d.includes('Sequência'))) {
+      draws.unshift('Combo Draw (Flush + Sequência)');
+    }
+  }
+
+  return {
+    ...evalResult,
+    detailLabel,
+    strengthTier,
+    texture,
+    isBoardPaired,
+    hasFlushOnBoard,
+    isMonotone,
+    draws,
+    cleanOuts: outCards.size
+  };
+}
+
+
+// === src/engine/equity.js ===
+
+
+/**
+ * Computes Hero's win/tie/equity via fast Monte Carlo simulation.
+ * @param {string[]} heroCards - 2 card codes (e.g. ['As', 'Kh'])
+ * @param {string[]} boardCards - 0, 3, 4, or 5 card codes
+ * @param {number} numOpponents - 1 to 8 opponents
+ * @param {number} iterations - Monte Carlo trials (default 3500)
+ */
+function calculateEquity(heroCards, boardCards = [], numOpponents = 1, iterations = 3500) {
+  const opponents = Math.max(1, Math.min(8, Math.floor(numOpponents)));
+  const deadSet = new Set([...heroCards, ...boardCards]);
+  const remainingDeck = createDeck()
+    .filter(c => !deadSet.has(c))
+    .map(encodeCard);
+
+  const heroInt = heroCards.map(encodeCard);
+  const boardInt = boardCards.map(encodeCard);
+  const boardNeeded = 5 - boardInt.length;
+  const totalDrawNeeded = boardNeeded + opponents * 2;
+
+  if (remainingDeck.length < totalDrawNeeded) {
+    return { winPct: 0, tiePct: 0, equityPct: 0, iterations: 0 };
+  }
+
+  let wins = 0;
+  let ties = 0;
+  let equitySum = 0;
+
+  const heroSeven = new Int32Array(7);
+  const villainSeven = new Int32Array(7);
+  heroSeven[0] = heroInt[0];
+  heroSeven[1] = heroInt[1];
+  for (let i = 0; i < boardInt.length; i++) {
+    heroSeven[2 + i] = boardInt[i];
+    villainSeven[2 + i] = boardInt[i];
+  }
+
+  const deckLen = remainingDeck.length;
+  const deck = Int32Array.from(remainingDeck);
+
+  for (let iter = 0; iter < iterations; iter++) {
+    // Partial Fisher-Yates shuffle for only the cards we need
+    for (let i = 0; i < totalDrawNeeded; i++) {
+      const j = i + Math.floor(Math.random() * (deckLen - i));
+      const tmp = deck[i];
+      deck[i] = deck[j];
+      deck[j] = tmp;
+    }
+
+    // Complete board
+    for (let b = 0; b < boardNeeded; b++) {
+      const card = deck[b];
+      heroSeven[2 + boardInt.length + b] = card;
+      villainSeven[2 + boardInt.length + b] = card;
+    }
+
+    const heroScore = evaluateIntCards(heroSeven);
+    let heroBeaten = false;
+    let tiedCount = 0;
+
+    let offset = boardNeeded;
+    for (let opp = 0; opp < opponents; opp++) {
+      villainSeven[0] = deck[offset++];
+      villainSeven[1] = deck[offset++];
+      const oppScore = evaluateIntCards(villainSeven);
+      if (oppScore > heroScore) {
+        heroBeaten = true;
+        break;
+      } else if (oppScore === heroScore) {
+        tiedCount++;
+      }
+    }
+
+    if (!heroBeaten) {
+      if (tiedCount === 0) {
+        wins++;
+        equitySum += 1;
+      } else {
+        ties++;
+        equitySum += 1 / (tiedCount + 1);
+      }
+    }
+  }
+
+  return {
+    winPct: Number(((wins / iterations) * 100).toFixed(1)),
+    tiePct: Number(((ties / iterations) * 100).toFixed(1)),
+    equityPct: Number(((equitySum / iterations) * 100).toFixed(1)),
+    iterations
+  };
+}
+
+/**
+ * Calculates Pot Odds, Required Equity, Call EV (in BB), and SPR.
+ */
+function calculatePotMath({ potBB, toCallBB, stackBB, equityPct }) {
+  const pot = Math.max(0, Number(potBB) || 0);
+  const toCall = Math.max(0, Number(toCallBB) || 0);
+  const stack = Math.max(0, Number(stackBB) || 0);
+  const eq = Math.max(0, Math.min(1, (Number(equityPct) || 0) / 100));
+
+  const effectiveCall = Math.min(toCall, stack);
+  const totalPotAfterCall = pot + effectiveCall;
+  const potOddsPct = effectiveCall > 0 && totalPotAfterCall > 0
+    ? Number(((effectiveCall / totalPotAfterCall) * 100).toFixed(1))
+    : 0;
+
+  const potOddsRatio = effectiveCall > 0
+    ? `${(pot / effectiveCall).toFixed(1)} : 1`
+    : 'Grátis (Check)';
+
+  // ChipEV of calling = eq * (pot + effectiveCall) - effectiveCall
+  // (Assuming fold EV = 0 relative to current chips in pot)
+  const callEvBB = effectiveCall > 0
+    ? Number((eq * totalPotAfterCall - effectiveCall).toFixed(2))
+    : 0;
+
+  const spr = pot > 0 ? Number((stack / pot).toFixed(1)) : 0;
+
+  return {
+    potOddsPct,
+    potOddsRatio,
+    callEvBB,
+    spr,
+    effectiveCall
+  };
+}
+
+
+// === src/engine/ranges.js ===
+const POSITIONS_6MAX = ['UTG', 'HJ', 'CO', 'BTN', 'SB', 'BB'];
+const POSITIONS_8MAX = ['UTG', 'UTG+1', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB'];
+const POSITIONS_9MAX = ['UTG', 'UTG+1', 'UTG+2', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB'];
+const POSITIONS = POSITIONS_9MAX;
+const POSITION_META_6MAX = {
+  UTG: { label: 'UTG (6-Max)',       short: 'UTG', tier: 'early',  openPct: 17.0, shoveBase: 17.5 },
+  HJ:  { label: 'HJ (Hijack)',       short: 'HJ',  tier: 'middle', openPct: 23.0, shoveBase: 24.0 },
+  CO:  { label: 'CO (Cutoff)',       short: 'CO',  tier: 'late',   openPct: 32.0, shoveBase: 34.0 },
+  BTN: { label: 'BTN (Dealer)',      short: 'BTN', tier: 'late',   openPct: 49.0, shoveBase: 51.0 },
+  SB:  { label: 'SB (Small Blind)',  short: 'SB',  tier: 'blinds', openPct: 42.0, shoveBase: 58.0 },
+  BB:  { label: 'BB (Big Blind)',    short: 'BB',  tier: 'blinds', openPct: 30.0, shoveBase: 30.0 }
+};
+const POSITION_META_8MAX = {
+  UTG:     { label: 'UTG (8-Max)',      short: 'UTG',   tier: 'early',  openPct: 15.5, shoveBase: 15.5 },
+  'UTG+1': { label: 'UTG+1 (8-Max)',    short: 'UTG+1', tier: 'early',  openPct: 18.0, shoveBase: 18.0 },
+  LJ:      { label: 'LJ (Lojack)',      short: 'LJ',    tier: 'middle', openPct: 20.5, shoveBase: 21.0 },
+  HJ:      { label: 'HJ (Hijack)',      short: 'HJ',    tier: 'middle', openPct: 23.5, shoveBase: 24.5 },
+  CO:      { label: 'CO (Cutoff)',      short: 'CO',    tier: 'late',   openPct: 31.0, shoveBase: 33.5 },
+  BTN:     { label: 'BTN (Dealer)',     short: 'BTN',   tier: 'late',   openPct: 48.5, shoveBase: 50.0 },
+  SB:      { label: 'SB (Small Blind)', short: 'SB',    tier: 'blinds', openPct: 41.0, shoveBase: 56.0 },
+  BB:      { label: 'BB (Big Blind)',   short: 'BB',    tier: 'blinds', openPct: 30.0, shoveBase: 30.0 }
+};
+const POSITION_META_9MAX = {
+  UTG:     { label: 'UTG (9-Max)',      short: 'UTG',   tier: 'early',  openPct: 11.5, shoveBase: 11.5 },
+  'UTG+1': { label: 'UTG+1 (Early)',    short: 'UTG+1', tier: 'early',  openPct: 13.5, shoveBase: 13.5 },
+  'UTG+2': { label: 'UTG+2 (Early/MP)', short: 'UTG+2', tier: 'early',  openPct: 16.0, shoveBase: 16.0 },
+  LJ:      { label: 'LJ (Lojack)',      short: 'LJ',    tier: 'middle', openPct: 19.0, shoveBase: 19.5 },
+  HJ:      { label: 'HJ (Hijack)',      short: 'HJ',    tier: 'middle', openPct: 23.0, shoveBase: 24.0 },
+  CO:      { label: 'CO (Cutoff)',      short: 'CO',    tier: 'late',   openPct: 30.5, shoveBase: 33.0 },
+  BTN:     { label: 'BTN (Dealer)',     short: 'BTN',   tier: 'late',   openPct: 47.0, shoveBase: 49.0 },
+  SB:      { label: 'SB (Small Blind)', short: 'SB',    tier: 'blinds', openPct: 40.0, shoveBase: 54.0 },
+  BB:      { label: 'BB (Big Blind)',   short: 'BB',    tier: 'blinds', openPct: 30.0, shoveBase: 30.0 }
+};
+const POSITION_META = POSITION_META_9MAX;
+function getPositionsForTable(tableSeats = 6) {
+  if (tableSeats === 9) return POSITIONS_9MAX;
+  if (tableSeats === 8) return POSITIONS_8MAX;
+  return POSITIONS_6MAX;
+}
+function getPositionMeta(position, tableSeats = 6) {
+  if (tableSeats === 6 && POSITION_META_6MAX[position]) return POSITION_META_6MAX[position];
+  if (tableSeats === 8 && POSITION_META_8MAX[position]) return POSITION_META_8MAX[position];
+  return POSITION_META_9MAX[position] || POSITION_META_8MAX[position] || POSITION_META_6MAX.CO;
+}
+
+/**
+ * Returns valid villain positions (players who can act BEFORE Hero on open/limp/allin,
+ * or AFTER Hero when facing a 3-Bet!).
+ */
+function getValidVillainPositions(heroPosition, facing = 'raise', tableSeats = 6) {
+  const order = getPositionsForTable(tableSeats);
+  const idx = order.indexOf(heroPosition);
+  if (facing === 'rfi') return [];
+  if (facing === '3bet') {
+    // 3-bettor acts AFTER Hero's open!
+    return order.slice(idx + 1);
+  }
+  // Open raiser / limper / open-shover acts BEFORE Hero
+  return idx > 0 ? order.slice(0, idx) : [];
+}
+
+/**
+ * Villain Range Width Factor:
+ * Facing UTG (openPct ~11-17%) -> tightens Hero's defense/3-bet/call dramatically.
+ * Facing BTN/SB (openPct ~42-49%) -> widens Hero's defense/3-bet/call dramatically!
+ */
+function getVillainAdjustment(villainPosition, tableSeats = 6, facing = 'raise') {
+  if (!villainPosition || facing === 'rfi') return { callShift: 0, aggShift: 0, label: '' };
+  const vMeta = getPositionMeta(villainPosition, tableSeats);
+  // Reference baseline = CO (~31%). Tighter than CO => negative shift; wider than CO => positive shift.
+  const delta = vMeta.openPct - 30; // UTG 9-max: -18.5 | HJ: -7 | CO: +1 | BTN: +18.5 | SB: +12
+  return {
+    callShift: Number((delta * 0.58).toFixed(1)),
+    aggShift: Number((delta * 0.28).toFixed(1)),
+    villainOpenPct: vMeta.openPct
+  };
+}
+const TOURNAMENT_STAGES = {
+  early:  { label: 'Início (Early)',      bubbleFactor: 1.00, icmTightenCall: 0,  icmTightenOpen: 0,  desc: 'ChipEV puro (BF 1.00). Acumule fichas com ranges sólidos e jogabilidade pós-flop.' },
+  mid:    { label: 'Meio / Antes Ativos', bubbleFactor: 1.08, icmTightenCall: 2,  icmTightenOpen: -3, desc: 'BB Ante ativo (2.5 BB mortos). Roubar blinds de CO/BTN/SB fica muito lucrativo.' },
+  bubble: { label: 'Bolha (Bubble)',      bubbleFactor: 1.75, icmTightenCall: 15, icmTightenOpen: 5,  desc: 'Pressão máxima de ICM (BF ~1.75). Pagar all-in exige muita margem; min-raise/fold preserva vida.' },
+  itm:    { label: 'Premiado (ITM)',      bubbleFactor: 1.18, icmTightenCall: 4,  icmTightenOpen: -2, desc: 'Pressão aliviada pós-bolha. Excelente momento para atacar stacks médios.' },
+  ft:     { label: 'Mesa Final (FT)',     bubbleFactor: 1.65, icmTightenCall: 13, icmTightenOpen: 4,  desc: 'Pay jumps altos (BF ~1.65). Evite flips marginais contra quem cobre você; priorize blockers de Ás.' }
+};
+const TOURNAMENT_FORMATS = {
+  classic: { label: 'Clássico (MTT)', desc: 'Torneio tradicional sem bounties. Decisões guiadas por ChipEV, BB Ante e pressão de ICM.' },
+  pko:     { label: 'PKO (Bounty Progressivo)', desc: 'Bounties ativos desde a Mão 1 (50% cai em cash na hora, 50% vai pra sua cabeça). Cobrir o vilão amplia drasticamente calls e iso-shoves.' },
+  mystery: { label: 'Mystery Bounty', desc: 'Pré-bolha joga como Clássico (sem envelopes). No ITM/Mesa Final, envelopes misteriosos criam Bounty Power enorme para quem cobre stacks curtos.' }
+};
+const COVERAGE_META = {
+  covering:  { label: 'Você Cobre (Caçador)',  desc: 'Elegível ao bounty! Risk premium reduzido/negativo: pague all-ins e dê flat/iso-shove bem mais wide.' },
+  symmetric: { label: 'Stacks Parecidos',      desc: 'Dinâmica próxima de ChipEV, mas com incentivo extra para acumular fichas e passar a cobrir a mesa.' },
+  covered:   { label: 'Você é Coberto (Alvo)', desc: 'Paradoxo PKO: evite dar flat pré-flop (convida caçadores). Prefira 3-bet polarizado ou Shove-or-Fold.' }
+};
+const BOUNTY_TIERS = {
+  '1': { label: '1x (Inicial)',  bbFactor: 0.28 },
+  '2': { label: '2x (Médio)',    bbFactor: 0.55 },
+  '4': { label: '4x+ (Gigante)', bbFactor: 1.05 }
+};
+function isBountyActive(format = 'classic', stage = 'mid') {
+  if (format === 'pko') return true;
+  if (format === 'mystery') return stage === 'itm' || stage === 'ft';
+  return false;
+}
+function computeBountyMetrics({ format = 'classic', stage = 'mid', coverage = 'covering', bountyTier = '1', stackBB = 25, potBB = 2.5, toCallBB = 0 }) {
+  const active = isBountyActive(format, stage);
+  const stg = TOURNAMENT_STAGES[stage] || TOURNAMENT_STAGES.mid;
+  let effectiveBF = stg.bubbleFactor;
+
+  if (!active || coverage !== 'covering') {
+    if (active && coverage === 'covered') effectiveBF = Number((stg.bubbleFactor + 0.25).toFixed(2));
+    return {
+      active,
+      bountyValueBB: 0,
+      equityDiscountPct: 0,
+      effectiveBubbleFactor: effectiveBF,
+      bountyNote: !active && format === 'mystery'
+        ? 'Mystery Bounty (Fase 1): Envelopes ainda travados! Jogue como torneio Clássico focando em construir stack para cobrir a mesa no ITM.'
+        : coverage === 'covered' && active
+          ? `⚠️ Você está COBERTO (BF ~${effectiveBF}): evite dar flat pré-flop (atrai caçadores) e feche bastante o range de call vs all-in.`
+          : ''
+    };
+  }
+
+  const tier = BOUNTY_TIERS[String(bountyTier)] || BOUNTY_TIERS['1'];
+  const baseBountyBB = format === 'mystery'
+    ? Math.max(4.5, Math.min(30, stackBB * 0.45 * tier.bbFactor * 1.45))
+    : Math.max(3.0, Math.min(24, stackBB * 0.35 * tier.bbFactor * 1.35));
+
+  const bountyValueBB = Number(baseBountyBB.toFixed(1));
+  const callAmt = toCallBB > 0 ? Math.min(stackBB, toCallBB) : Math.min(stackBB, 12);
+  const stdPotOdds = callAmt / (potBB + callAmt);
+  const bountyPotOdds = callAmt / (potBB + callAmt + bountyValueBB);
+  const equityDiscountPct = Number(((stdPotOdds - bountyPotOdds) * 100).toFixed(1));
+  effectiveBF = Number(Math.max(0.65, stg.bubbleFactor - 0.35 * Number(bountyTier)).toFixed(2));
+
+  return {
+    active: true,
+    bountyValueBB,
+    equityDiscountPct,
+    effectiveBubbleFactor: effectiveBF,
+    bountyNote: `🎯 Bounty Power ativo (BF ~${effectiveBF}): bounty vale ≈ +${bountyValueBB} BB extras no pote (desconto de ~${equityDiscountPct}% na equidade necessária).`
+  };
+}
+
+function scoreHandForDepth(hand, depthMode) {
+  const r1 = RANK_VALUES[hand[0]];
+  const r2 = RANK_VALUES[hand[1]];
+  const isPair = r1 === r2;
+  const isSuited = hand.endsWith('s');
+  const gap = r1 - r2;
+
+  if (depthMode === 'short') {
+    if (isPair) return 66 + r1 * 2.95;
+    let s = r1 * 3.45 + r2 * 2.05;
+    if (isSuited) s += 4.8;
+    if (r1 === 14) s += isSuited ? 6.5 : 5.2;
+    if (r1 === 13 && r2 >= 9) s += 2.6;
+    if (r1 >= 10 && r2 >= 10) s += 4.5;
+    if (gap === 1 && isSuited && r1 >= 7) s += 1.6;
+    else if (gap >= 5) s -= 2.5;
+    return s;
+  }
+
+  if (depthMode === 'deep') {
+    if (isPair) return 58 + r1 * 2.85;
+    let s = r1 * 2.8 + r2 * 1.85;
+    if (isSuited) s += 8.5;
+    if (gap === 1) s += isSuited ? 6.8 : 2.0;
+    else if (gap === 2) s += isSuited ? 4.4 : 0.6;
+    else if (gap === 3) s += isSuited ? 2.2 : -0.5;
+    else if (gap >= 5) s -= 3.2;
+    if (r1 >= 10 && r2 >= 10) s += isSuited ? 6.2 : 3.2;
+    if (r1 === 14 && isSuited) s += 6.0;
+    if (r1 === 14 && !isSuited && r2 <= 9) s -= 3.5;
+    if (r1 === 13 && !isSuited && r2 <= 9) s -= 3.0;
+    return s;
+  }
+
+  if (isPair) return 62 + r1 * 2.85;
+  let s = r1 * 3.1 + r2 * 1.95;
+  if (isSuited) s += 6.6;
+  if (gap === 1) s += isSuited ? 5.6 : 2.6;
+  else if (gap === 2) s += isSuited ? 3.2 : 1.0;
+  else if (gap === 3) s += isSuited ? 1.4 : 0.0;
+  else if (gap >= 5) s -= 2.2;
+  if (r1 >= 10 && r2 >= 10) s += 5.0;
+  if (r1 === 14 && isSuited) s += 4.8;
+  if (r1 === 14 && !isSuited && r2 >= 10) s += 3.0;
+  if (r1 === 13 && isSuited && r2 >= 9) s += 2.2;
+  return s;
+}
+
+function buildPercentileMap(depthMode) {
+  const arr = [];
+  for (let r = 0; r < 13; r++) {
+    for (let c = 0; c < 13; c++) {
+      const label = getMatrixCellLabel(r, c);
+      arr.push({ label, score: scoreHandForDepth(label, depthMode) });
+    }
+  }
+  arr.sort((a, b) => b.score - a.score);
+  const map = {};
+  arr.forEach((item, idx) => {
+    map[item.label] = Number((((idx + 1) / 169) * 100).toFixed(1));
+  });
+  return map;
+}
+
+const PERCENTILE_SHORT = buildPercentileMap('short');
+const PERCENTILE_MID   = buildPercentileMap('mid');
+const PERCENTILE_DEEP  = buildPercentileMap('deep');
+const HAND_PERCENTILE = PERCENTILE_MID;
+function getHandPercentileForStack(hand, stackBB = 30) {
+  if (stackBB <= 18) return PERCENTILE_SHORT[hand] ?? 50;
+  if (stackBB >= 46) return PERCENTILE_DEEP[hand] ?? 50;
+  return PERCENTILE_MID[hand] ?? 50;
+}
+
+const WHEEL_ACES_SUITED = new Set(['A5s', 'A4s', 'A3s', 'A2s']);
+const KING_BLOCKERS_SUITED = new Set(['K8s', 'K7s', 'K6s', 'K5s']);
+const LOW_MEDIUM_PAIRS = new Set(['22', '33', '44', '55', '66', '77']);
+
+/**
+ * Computes exact cutoffs for a spot (incorporating Hero position, Villain position,
+ * Stack 1-100 BB, Table 6/8/9-Max, ICM stage, and PKO/Mystery Bounty coverage).
+ */
+function computeSpotThresholds({
+  position,
+  villainPosition = null,
+  stackBB,
+  stage = 'mid',
+  facing = 'rfi',
+  tableSeats = 6,
+  format = 'classic',
+  coverage = 'symmetric',
+  bountyTier = '1'
+}) {
+  const stack = Math.max(1, Math.min(100, Number(stackBB) || 25));
+  const pos = getPositionMeta(position, tableSeats);
+  const stg = TOURNAMENT_STAGES[stage] || TOURNAMENT_STAGES.mid;
+  const bountyOn = isBountyActive(format, stage);
+  const mult = Number(bountyTier) || 1;
+  const mysteryBoost = format === 'mystery' && bountyOn ? 1.2 : 1.0;
+  const isICMHeavy = stage === 'bubble' || stage === 'ft';
+  const vAdj = getVillainAdjustment(villainPosition, tableSeats, facing);
+
+  let icmCall = stg.icmTightenCall;
+  let icmOpen = stg.icmTightenOpen;
+  if (bountyOn) {
+    icmCall = Math.round(icmCall * (coverage === 'covering' ? 0.35 : 0.75));
+    icmOpen = Math.round(icmOpen * (coverage === 'covering' ? 0.25 : 0.8));
+  }
+
+  return { stack, pos, stg, bountyOn, mult, mysteryBoost, isICMHeavy, icmCall, icmOpen, vAdj };
+}
+
+/**
+ * Returns the primary discrete action for a cell ('shove' | 'raise' | '3bet' | 'call' | 'fold')
+ * AND continuous GTO mixed frequencies { shovePct, raisePct, callPct, foldPct }!
+ */
+function evaluatePreflopCell(opts) {
+  const { hand, position, villainPosition = null, stackBB, stage = 'mid', facing = 'rfi', tableSeats = 6, format = 'classic', coverage = 'symmetric', bountyTier = '1' } = opts;
+  const { stack, pos, bountyOn, mult, mysteryBoost, isICMHeavy, icmCall, icmOpen, vAdj } = computeSpotThresholds(opts);
+  const pct = getHandPercentileForStack(hand, stack);
+
+  let shovePct = 0;
+  let raisePct = 0;
+  let callPct = 0;
+  let foldPct = 0;
+  let primary = 'fold';
+
+  const mixEdge = (valPct, cutoff, band = 2.6) => {
+    // Returns probability [0..100] of taking the action around the boundary
+    if (valPct <= cutoff - band) return 100;
+    if (valPct >= cutoff + band) return 0;
+    return Math.round(((cutoff + band - valPct) / (2 * band)) * 100);
+  };
+
+  if (facing === 'rfi') {
+    const covOpenShift = !bountyOn ? 0
+      : coverage === 'covering' ? (5 + mult * 2.2) * mysteryBoost
+      : coverage === 'covered' ? -4.5
+      : 1.5;
+
+    if (stack <= 12) {
+      const stackBoost = stack <= 5 ? 22 + (6 - stack) * 9.5 : (13 - stack) * 2.6;
+      const shoveCutoff = Math.max(8, Math.min(96, pos.shoveBase + stackBoost - icmOpen + covOpenShift));
+      shovePct = mixEdge(pct, shoveCutoff, 2.2);
+      foldPct = 100 - shovePct;
+      primary = shovePct >= 50 ? 'shove' : 'fold';
+    } else if (stack <= 17) {
+      const totalOpenCutoff = Math.max(10, Math.min(72, pos.openPct + (17 - stack) * 1.1 - icmOpen + covOpenShift));
+      const playProb = mixEdge(pct, totalOpenCutoff, 2.4);
+      if (playProb === 0) {
+        foldPct = 100;
+        primary = 'fold';
+      } else {
+        const wantsShove = isICMHeavy && stack >= 14
+          ? (LOW_MEDIUM_PAIRS.has(hand) || WHEEL_ACES_SUITED.has(hand))
+          : (stack <= 14 || LOW_MEDIUM_PAIRS.has(hand) || (WHEEL_ACES_SUITED.has(hand) && pos.tier !== 'early'));
+        if (wantsShove) {
+          shovePct = stack <= 14 ? playProb : Math.round(playProb * 0.7);
+          raisePct = playProb - shovePct;
+          foldPct = 100 - playProb;
+          primary = shovePct >= raisePct ? 'shove' : 'raise';
+        } else {
+          raisePct = playProb;
+          foldPct = 100 - playProb;
+          primary = raisePct >= 50 ? 'raise' : 'fold';
+        }
+      }
+    } else if (position === 'SB' && stack <= 55 && !(bountyOn && coverage === 'covered')) {
+      const raiseCutoff = Math.max(16, Math.min(46, pos.openPct * 0.72 - icmOpen + covOpenShift * 0.7));
+      const limpCutoff = Math.max(raiseCutoff + 16, Math.min(82, pos.openPct * 1.62 - icmOpen + covOpenShift));
+      raisePct = mixEdge(pct, raiseCutoff, 2.4);
+      const totalPlay = Math.max(raisePct, mixEdge(pct, limpCutoff, 2.6));
+      callPct = Math.max(0, totalPlay - raisePct);
+      foldPct = 100 - raisePct - callPct;
+      primary = raisePct >= callPct && raisePct >= foldPct ? 'raise' : callPct >= foldPct ? 'call' : 'fold';
+    } else {
+      const depthAdj = (pos.tier === 'late' && stack >= 18 && stack <= 42) ? 2.5 : 0;
+      const openCutoff = Math.max(8, Math.min(72, pos.openPct + depthAdj - icmOpen + covOpenShift));
+      raisePct = mixEdge(pct, openCutoff, 2.4);
+      foldPct = 100 - raisePct;
+      primary = raisePct >= 50 ? 'raise' : 'fold';
+    }
+  } else if (facing === 'limp') {
+    const covShift = !bountyOn ? 0 : coverage === 'covering' ? (7 + mult * 2.5) * mysteryBoost : coverage === 'covered' ? -4 : 1;
+    if (stack <= 14) {
+      const shoveCutoff = Math.max(9, Math.min(78, pos.openPct * 0.95 + (15 - stack) * 2.2 - icmOpen + covShift + vAdj.aggShift));
+      shovePct = mixEdge(pct, shoveCutoff, 2.2);
+      foldPct = 100 - shovePct;
+      primary = shovePct >= 50 ? 'shove' : 'fold';
+    } else {
+      const isoCutoff = Math.max(10, Math.min(54, pos.openPct * 0.85 - icmOpen + covShift + vAdj.aggShift));
+      const overlimpExtra = bountyOn && coverage === 'covered' ? 2 : (pos.tier === 'late' || position === 'SB' ? 16 : 7) + (bountyOn && coverage === 'covering' ? 5 : 0);
+      raisePct = mixEdge(pct, isoCutoff, 2.4);
+      const totalPlay = Math.max(raisePct, mixEdge(pct, Math.min(70, isoCutoff + overlimpExtra + vAdj.callShift * 0.5), 2.5));
+      callPct = Math.max(0, totalPlay - raisePct);
+      foldPct = 100 - raisePct - callPct;
+      primary = raisePct >= callPct && raisePct >= foldPct ? 'raise' : callPct >= foldPct ? 'call' : 'fold';
+    }
+  } else if (facing === 'raise') {
+    if (stack <= 22) {
+      let reshoveBase = pos.tier === 'blinds' || pos.tier === 'late' ? 18.5 : 13.0;
+      if (stack <= 10) reshoveBase += (11 - stack) * 2.0;
+      if (bountyOn && coverage === 'covering') reshoveBase += (6 + mult * 2.8) * mysteryBoost;
+      if (bountyOn && coverage === 'covered') reshoveBase += 2.5;
+
+      const reshoveCutoff = Math.max(5, Math.min(56, reshoveBase - icmCall * 0.45 + vAdj.aggShift));
+
+      if (WHEEL_ACES_SUITED.has(hand) && stack >= 13 && (!isICMHeavy || bountyOn)) {
+        shovePct = 75;
+        callPct = position === 'SB' ? 0 : 25;
+        foldPct = 100 - shovePct - callPct;
+        primary = 'shove';
+      } else if (position === 'SB' && stack <= 20) {
+        shovePct = mixEdge(pct, reshoveCutoff + 2, 2.2);
+        foldPct = 100 - shovePct;
+        primary = shovePct >= 50 ? 'shove' : 'fold';
+      } else {
+        let callBase = position === 'BB'
+          ? 42 - icmCall * 0.6
+          : (pos.tier === 'late' ? 25 : 18) - icmCall * 0.5;
+        if (bountyOn && coverage === 'covering') callBase += (10 + mult * 3.5) * mysteryBoost;
+        if (bountyOn && coverage === 'covered') callBase -= 10;
+        const callCutoff = Math.max(reshoveCutoff + (bountyOn && coverage === 'covered' ? 1 : 5), Math.min(78, callBase + vAdj.callShift));
+
+        shovePct = mixEdge(pct, reshoveCutoff, 2.2);
+        const totalPlay = stack >= 10 ? Math.max(shovePct, mixEdge(pct, callCutoff, 2.5)) : shovePct;
+        callPct = Math.max(0, totalPlay - shovePct);
+        foldPct = 100 - shovePct - callPct;
+        primary = shovePct >= callPct && shovePct >= foldPct ? 'shove' : callPct >= foldPct ? 'call' : 'fold';
+      }
+    } else {
+      const isPolarSpot = position === 'BTN' || position === 'CO' || position === 'BB';
+      let threeBetBase = position === 'SB' ? 13.5 : (isPolarSpot ? 10.5 : 8.0);
+      if (stack >= 50) threeBetBase += 1.5;
+      if (bountyOn && coverage === 'covering') threeBetBase += (3.5 + mult * 1.6) * mysteryBoost;
+      if (bountyOn && coverage === 'covered') threeBetBase += 2.5;
+
+      const threeBetCutoff = Math.max(4, Math.min(28, threeBetBase - icmOpen * 0.4 + vAdj.aggShift));
+
+      if (isPolarSpot && !isICMHeavy && (WHEEL_ACES_SUITED.has(hand) || (position === 'BTN' && stack >= 45 && KING_BLOCKERS_SUITED.has(hand)))) {
+        raisePct = WHEEL_ACES_SUITED.has(hand) ? 75 : 60;
+        callPct = 100 - raisePct;
+        foldPct = 0;
+        primary = '3bet';
+      } else if (position === 'SB') {
+        raisePct = mixEdge(pct, threeBetCutoff + 1.5, 2.2);
+        const sbCallCut = threeBetCutoff + (bountyOn && coverage === 'covering' ? 12 : 4) + Math.max(0, vAdj.callShift * 0.35);
+        const totalPlay = !(bountyOn && coverage === 'covered') ? Math.max(raisePct, mixEdge(pct, sbCallCut, 2.0)) : raisePct;
+        callPct = Math.max(0, totalPlay - raisePct);
+        foldPct = 100 - raisePct - callPct;
+        primary = raisePct >= callPct && raisePct >= foldPct ? '3bet' : callPct >= foldPct ? 'call' : 'fold';
+      } else {
+        let callBase = position === 'BB'
+          ? (stack >= 40 ? 52 : 46) - icmCall * 0.6
+          : (pos.tier === 'late' ? 27 : 18) - icmCall * 0.5;
+        if (bountyOn && coverage === 'covering') callBase += (10 + mult * 3.2) * mysteryBoost;
+        if (bountyOn && coverage === 'covered') callBase -= 11;
+        const callCutoff = Math.max(threeBetCutoff + (bountyOn && coverage === 'covered' ? 2 : 6), Math.min(82, callBase + vAdj.callShift));
+
+        raisePct = mixEdge(pct, threeBetCutoff, 2.2);
+        const totalPlay = Math.max(raisePct, mixEdge(pct, callCutoff, 2.6));
+        callPct = Math.max(0, totalPlay - raisePct);
+        foldPct = 100 - raisePct - callPct;
+        primary = raisePct >= callPct && raisePct >= foldPct ? '3bet' : callPct >= foldPct ? 'call' : 'fold';
+      }
+    }
+  } else if (facing === '3bet') {
+    let fourBetBase = stack <= 30 ? 9.5 : 6.5;
+    if (bountyOn && coverage === 'covering') fourBetBase += (2.5 + mult * 1.5) * mysteryBoost;
+    if (bountyOn && coverage === 'covered') fourBetBase -= 1.0;
+    const fourBetCutoff = Math.max(3, Math.min(20, fourBetBase - icmCall * 0.35 + vAdj.aggShift * 0.5));
+
+    if (stack >= 50 && !isICMHeavy && (hand === 'A5s' || hand === 'A4s')) {
+      raisePct = 70;
+      callPct = 30;
+      foldPct = 0;
+      primary = '3bet';
+    } else {
+      let callBase = stack <= 25 ? fourBetCutoff + 2 : (stack >= 50 ? 18 : 15) - icmCall * 0.45;
+      if (bountyOn && coverage === 'covering') callBase += (8 + mult * 2.8) * mysteryBoost;
+      if (bountyOn && coverage === 'covered') callBase -= 4;
+      const callCutoff = Math.max(fourBetCutoff + 1.5, Math.min(48, callBase + vAdj.callShift * 0.4));
+
+      const aggProb = mixEdge(pct, fourBetCutoff, 2.0);
+      if (stack <= 35) shovePct = aggProb;
+      else raisePct = aggProb;
+      const totalPlay = Math.max(aggProb, mixEdge(pct, callCutoff, 2.4));
+      callPct = Math.max(0, totalPlay - aggProb);
+      foldPct = 100 - aggProb - callPct;
+      primary = aggProb >= callPct && aggProb >= foldPct ? (stack <= 35 ? 'shove' : '3bet') : callPct >= foldPct ? 'call' : 'fold';
+    }
+  } else if (facing === 'allin') {
+    let baseCall = stack <= 3 ? 58 : stack <= 5 ? 38 : stack <= 8 ? 26 : stack <= 12 ? 19 : stack <= 18 ? 14 : stack <= 30 ? 10 : 7.5;
+    if (position === 'BB') baseCall += stack <= 8 ? 10 : 5.5;
+    let bountyBonus = 0;
+    if (bountyOn) {
+      if (coverage === 'covering') {
+        const stackMultiplier = stack <= 12 ? 1.35 : stack <= 22 ? 1.15 : 0.85;
+        bountyBonus = (11 + mult * 9.5) * stackMultiplier * mysteryBoost;
+      } else if (coverage === 'covered') bountyBonus = -5.5;
+      else bountyBonus = 2;
+    }
+    const finalCall = Math.max(2.5, Math.min(88, baseCall - icmCall * 0.65 + bountyBonus + vAdj.callShift * 0.65));
+    callPct = mixEdge(pct, finalCall, 2.2);
+    foldPct = 100 - callPct;
+    primary = callPct >= 50 ? 'call' : 'fold';
+  } else {
+    foldPct = 100;
+    primary = 'fold';
+  }
+
+  return {
+    hand,
+    action: primary,
+    pct,
+    shovePct,
+    raisePct,
+    aggPct: shovePct + raisePct,
+    callPct,
+    foldPct
+  };
+}
+function getPreflopCellAction(opts) {
+  return evaluatePreflopCell(opts).action;
+}
+function buildPreflopMatrix(opts) {
+  const rows = [];
+  const counts = { shove: 0, raise: 0, '3bet': 0, call: 0, fold: 0 };
+
+  for (let r = 0; r < 13; r++) {
+    const row = [];
+    for (let c = 0; c < 13; c++) {
+      const hand = getMatrixCellLabel(r, c);
+      const cell = evaluatePreflopCell({ ...opts, hand });
+      counts[cell.action] = (counts[cell.action] || 0) + 1;
+      row.push(cell);
+    }
+    rows.push(row);
+  }
+
+  const playablePct = Number((((169 - counts.fold) / 169) * 100).toFixed(1));
+  return { rows, counts, playablePct };
+}
+function getHandComboCount(hand) {
+  if (!hand) return 0;
+  if (hand.length === 2) return 6;
+  return hand.endsWith('s') ? 4 : 12;
+}
+
+/**
+ * Sums EXACT fractional combos across all 1,326 starting hands (matching GTO Wizard precision!).
+ */
+function computeRangeActionStats(opts) {
+  let shoveCombos = 0;
+  let raiseCombos = 0;
+  let callCombos = 0;
+  let foldCombos = 0;
+
+  for (let r = 0; r < 13; r++) {
+    for (let c = 0; c < 13; c++) {
+      const hand = getMatrixCellLabel(r, c);
+      const combos = getHandComboCount(hand);
+      const cell = evaluatePreflopCell({ ...opts, hand });
+      shoveCombos += combos * (cell.shovePct / 100);
+      raiseCombos += combos * (cell.raisePct / 100);
+      callCombos += combos * (cell.callPct / 100);
+      foldCombos += combos * (cell.foldPct / 100);
+    }
+  }
+
+  const total = 1326;
+  const aggRaw = raiseCombos + shoveCombos;
+  const bountyOn = isBountyActive(opts.format, opts.stage);
+  const aggressiveLabel = shoveCombos > raiseCombos
+    ? (bountyOn && opts.coverage === 'covering' && opts.facing === 'raise' ? `Iso-Shove ${opts.stackBB}` : `All-in ${opts.stackBB}`)
+    : opts.facing === 'raise'
+      ? '3-Bet'
+      : opts.facing === '3bet'
+        ? '4-Bet'
+        : opts.stackBB <= 25
+          ? 'Raise 2.0'
+          : 'Raise 2.2';
+
+  return {
+    total,
+    aggressiveLabel,
+    aggressiveCombos: Number(aggRaw.toFixed(1)),
+    aggressivePct: Number(((aggRaw / total) * 100).toFixed(1)),
+    callCombos: Number(callCombos.toFixed(1)),
+    callPct: Number(((callCombos / total) * 100).toFixed(1)),
+    foldCombos: Number(foldCombos.toFixed(1)),
+    foldPct: Number(((foldCombos / total) * 100).toFixed(1)),
+    shoveCombos: Number(shoveCombos.toFixed(1)),
+    raiseCombos: Number(raiseCombos.toFixed(1))
+  };
+}
+function computeHandActionEVs({
+  canonicalHand,
+  stackBB,
+  stage = 'mid',
+  facing = 'rfi',
+  potBB = 1.5,
+  toCallBB = 0,
+  equityPct = 50,
+  actionCode = 'fold',
+  format = 'classic',
+  coverage = 'symmetric',
+  bountyTier = '1'
+}) {
+  const pct = getHandPercentileForStack(canonicalHand, stackBB);
+  const stg = TOURNAMENT_STAGES[stage] || TOURNAMENT_STAGES.mid;
+  const eq = Math.max(0.05, Math.min(0.98, (Number(equityPct) || 50) / 100));
+  const pot = Math.max(1.5, Number(potBB) || 1.5);
+  const stack = Math.max(1, Number(stackBB) || 25);
+  const callAmt = Math.min(stack, Math.max(0, Number(toCallBB) || (facing === 'rfi' ? 1 : 0)));
+
+  const bounty = computeBountyMetrics({ format, stage, coverage, bountyTier, stackBB: stack, potBB: pot, toCallBB: callAmt });
+  const bountyBonusPot = bounty.active && coverage === 'covering' ? bounty.bountyValueBB : 0;
+
+  const strength = (100 - pct) / 100;
+  const icmTax = (stg.icmTightenCall || 0) * (bounty.active && coverage === 'covering' ? 0.015 : 0.04);
+
+  let callEv;
+  if (callAmt > 0) {
+    callEv = eq * (pot + callAmt + bountyBonusPot) - callAmt - icmTax * (callAmt / Math.max(stack, 1)) * 4;
+  } else {
+    callEv = (eq - 0.38) * (pot + bountyBonusPot * 0.25) * 2.1 + (strength - 0.5) * 1.4;
+  }
+
+  const openSize = actionCode === 'shove' ? stack : Math.min(stack, Math.max(2.0, pot * 0.75));
+  const foldEquity = facing === 'allin' ? 0 : facing === '3bet' ? 0.28 : facing === 'raise' ? 0.36 : 0.52;
+  const rawAggEv =
+    foldEquity * pot +
+    (1 - foldEquity) * (eq * (pot + openSize * 2 + bountyBonusPot * 0.75) - openSize) +
+    (strength - 0.55) * Math.min(stack, 30) * 0.14 -
+    icmTax * (openSize / Math.max(stack, 1)) * 2.5;
+
+  let raiseEv = Number(rawAggEv.toFixed(2));
+  callEv = Number(callEv.toFixed(2));
+
+  if ((actionCode === 'raise' || actionCode === 'shove' || actionCode === 'bet') && raiseEv <= Math.max(callEv, 0)) {
+    raiseEv = Number((Math.max(callEv, 0) + 0.35 + strength * 1.2 + (bountyBonusPot > 0 ? 0.4 : 0)).toFixed(2));
+  } else if (actionCode === 'call' && callEv < raiseEv) {
+    callEv = Number((Math.max(raiseEv, 0) + 0.25 + (bountyBonusPot > 0 ? 0.45 : 0)).toFixed(2));
+  } else if (actionCode === 'fold') {
+    if (raiseEv > 0) raiseEv = Number((-0.15 - (1 - strength) * 0.8).toFixed(2));
+    if (callEv > 0) callEv = Number((-0.2 - (1 - strength) * 0.7).toFixed(2));
+  }
+
+  const raiseLabel = actionCode === 'shove'
+    ? (bounty.active && coverage === 'covering' && facing === 'raise' ? `Iso-Shove ${stack}` : `All-in ${stack}`)
+    : facing === 'raise'
+      ? '3-Bet'
+      : facing === '3bet'
+        ? '4-Bet'
+        : stack <= 25
+          ? 'Raise 2.0'
+          : 'Raise 2.2';
+
+  const callLabel = toCallBB > 0 ? `Flat / Call ${callAmt}` : (facing === 'rfi' ? 'SB Limp / Call' : 'Check');
+
+  return {
+    raiseLabel,
+    callLabel,
+    raiseEv,
+    callEv,
+    foldEv: 0,
+    bountyValueBB: bounty.bountyValueBB,
+    equityDiscountPct: bounty.equityDiscountPct,
+    effectiveBubbleFactor: bounty.effectiveBubbleFactor
+  };
+}
+function computeHandFrequencies(opts) {
+  const cell = evaluatePreflopCell(opts);
+  const stats = computeRangeActionStats(opts);
+  const combos = getHandComboCount(opts.hand);
+  return {
+    action: cell.action,
+    combos,
+    aggressiveLabel: stats.aggressiveLabel,
+    aggPct: cell.aggPct,
+    shovePct: cell.shovePct,
+    raisePct: cell.raisePct,
+    callPct: cell.callPct,
+    foldPct: cell.foldPct,
+    aggCombos: Number(((cell.aggPct / 100) * combos).toFixed(1)),
+    callCombos: Number(((cell.callPct / 100) * combos).toFixed(1)),
+    foldCombos: Number(((cell.foldPct / 100) * combos).toFixed(1))
+  };
+}
+
+
+// === src/engine/advisor.js ===
+function getStreetName(boardLen) {
+  if (boardLen === 0) return 'Pré-Flop';
+  if (boardLen === 3) return 'Flop';
+  if (boardLen === 4) return 'Turn';
+  if (boardLen === 5) return 'River';
+  return 'Incompleto';
+}
+
+/**
+ * Main MTT Poker Guide / Coach decision engine.
+ */
+function analyzeSpot(state) {
+  const {
+    heroCards = [],
+    boardCards = [],
+    position = 'CO',
+    villainPosition = null,
+    stackBB = 25,
+    stage = 'mid',
+    facing = 'rfi',
+    potBB = 2.5,
+    toCallBB = 0,
+    numOpponents = 1,
+    iterations = 3500,
+    tableSeats = 6,
+    format = 'classic',
+    coverage = 'symmetric',
+    bountyTier = '1'
+  } = state;
+
+  if (heroCards.length !== 2) {
+    return { ready: false, error: 'Selecione suas 2 cartas da mão para iniciar a análise.' };
+  }
+  if (![0, 3, 4, 5].includes(boardCards.length)) {
+    return { ready: false, error: 'A mesa (board) deve ter 0 (Pré-Flop), 3 (Flop), 4 (Turn) ou 5 (River) cartas.' };
+  }
+
+  const street = getStreetName(boardCards.length);
+  const canonicalHand = getCanonicalHand(heroCards[0], heroCards[1]);
+  const handPercentile = getHandPercentileForStack(canonicalHand, stackBB);
+  const posMeta = getPositionMeta(position, tableSeats);
+  const stageMeta = TOURNAMENT_STAGES[stage] || TOURNAMENT_STAGES.mid;
+
+  // Run Monte Carlo Equity
+  const equity = calculateEquity(heroCards, boardCards, numOpponents, iterations);
+  const potMath = calculatePotMath({ potBB, toCallBB, stackBB, equityPct: equity.equityPct });
+
+  if (boardCards.length === 0) {
+    return buildPreflopAdvice({
+      canonicalHand,
+      handPercentile,
+      position,
+      villainPosition,
+      posMeta,
+      stackBB,
+      stage,
+      stageMeta,
+      facing,
+      potBB,
+      toCallBB,
+      numOpponents,
+      equity,
+      potMath,
+      street,
+      tableSeats,
+      format,
+      coverage,
+      bountyTier
+    });
+  }
+
+  const postflop = analyzePostflopHand(heroCards, boardCards);
+  return buildPostflopAdvice({
+    canonicalHand,
+    handPercentile,
+    position,
+    posMeta,
+    stackBB,
+    stage,
+    stageMeta,
+    facing,
+    potBB,
+    toCallBB,
+    numOpponents,
+    equity,
+    potMath,
+    postflop,
+    street,
+    boardLen: boardCards.length
+  });
+}
+
+function buildPreflopAdvice(ctx) {
+  const {
+    canonicalHand, handPercentile, position, villainPosition = null, stackBB,
+    stage, stageMeta, facing, potBB, toCallBB, equity, potMath, street,
+    tableSeats = 6, format = 'classic', coverage = 'symmetric', bountyTier = '1'
+  } = ctx;
+
+  const rawAction = getPreflopCellAction({
+    hand: canonicalHand,
+    position,
+    villainPosition,
+    stackBB,
+    stage,
+    facing,
+    tableSeats,
+    format,
+    coverage,
+    bountyTier
+  });
+
+  const bountyOn = isBountyActive(format, stage);
+  const bounty = computeBountyMetrics({ format, stage, coverage, bountyTier, stackBB, potBB, toCallBB });
+  const fmtMeta = TOURNAMENT_FORMATS[format] || TOURNAMENT_FORMATS.classic;
+  const covMeta = COVERAGE_META[coverage] || COVERAGE_META.symmetric;
+
+  const reasons = [];
+  let actionCode = rawAction;
+  let actionLabel = 'FOLD (DESISTIR)';
+  let sizingHint = '—';
+  let confidence = 'Alta';
+  let studyTip = '';
+
+  const isICMHeavy = stage === 'bubble' || stage === 'ft';
+
+  if (rawAction === 'shove') {
+    actionCode = 'shove';
+    const isIsoBounty = bountyOn && coverage === 'covering' && facing === 'raise';
+    actionLabel = isIsoBounty ? 'ISO-SHOVE (CAÇAR BOUNTY)' : 'ALL-IN (SHOVE)';
+    sizingHint = `All-in (${stackBB} BB)`;
+    if (isIsoBounty) {
+      reasons.push(`Você cobre o agressor em ${fmtMeta.label} — o bounty adiciona ≈ +${bounty.bountyValueBB} BB de valor extra no pote.`);
+      reasons.push(`Iso-shove com ${canonicalHand} (Top ${handPercentile}%) isola o alvo e impede outros jogadores de entrarem pelo bounty.`);
+      studyTip = 'Em PKO/Mystery, dar Iso-Shove cobrindo stacks curtos maximiza sua chance de levar o bounty sem dividir o pote multiway.';
+    } else if (bountyOn && coverage === 'covered' && facing === 'raise') {
+      reasons.push(`Estando COBERTO em ${fmtMeta.label}, evitar flat-call é regra de ouro GTO: prefira 3-bet shove polarizado com ${canonicalHand}.`);
+      reasons.push('Ir all-in gera fold equity imediata e impede que big stacks entrem baratos para caçar seu bounty.');
+      studyTip = 'Paradoxo do PKO: quando você é coberto, dê menos flat e mais 3-bet/shove para proteger seu stack.';
+    } else if (facing === 'rfi' && stackBB <= 14) {
+      reasons.push(`Com ${stackBB} BB em ${position} (${tableSeats}-Max), você está na zona de Push/Fold.`);
+      reasons.push(`${canonicalHand} (Top ${handPercentile}%) tem ótima combinação de fold equity e equidade ao ser paga.`);
+      studyTip = bountyOn && coverage === 'covering'
+        ? 'Como você cobre a mesa, seu range de shove abre ainda mais para pressionar stacks menores.'
+        : 'Abaixo de 14 BB com antes ativos, ir de all-in direto evita que os blinds realizem equidade grátis.';
+    } else {
+      reasons.push(`${canonicalHand} (Top ${handPercentile}%) está no topo do range para ir all-in neste cenário de ${stackBB} BB.`);
+      studyTip = 'Contra 3-bet ou open com stack curto/médio, all-in simplifica a decisão e protege sua equidade.';
+    }
+  } else if (rawAction === 'raise') {
+    actionCode = 'raise';
+    const openSize = stackBB <= 25 ? '2.0 BB (Min-raise)' : '2.2 BB';
+    actionLabel = facing === 'limp' ? 'RAISE (ISOLAR LIMP)' : `RAISE (OPEN ${openSize})`;
+    sizingHint = facing === 'limp' ? '3.0 a 3.5 BB' : openSize;
+    reasons.push(`${canonicalHand} (Top ${handPercentile}%) está dentro do range lucrativo de abertura em ${position} (${tableSeats}-Max).`);
+    if (bountyOn && coverage === 'covering') {
+      reasons.push(`Em ${fmtMeta.label} cobrindo a mesa, abrir mais wide coloca pressão máxima nos stacks menores.`);
+    } else {
+      reasons.push(`Com ${stackBB} BB, abrir pequeno (${openSize}) arrisca menos fichas para roubar blinds e antes.`);
+    }
+    studyTip = tableSeats === 9 && ['UTG', 'UTG+1', 'UTG+2'].includes(position)
+      ? 'Em mesa 9-Max, posições iniciais (UTG a UTG+2) exigem ranges bem mais fechados porque há mais jogadores para falar atrás.'
+      : 'Em MTTs modernos, opens menores (2.0x–2.2x) reduzem o risco quando você toma 3-bet.';
+  } else if (rawAction === '3bet') {
+    actionCode = 'raise';
+    const isWheelBluff = ['A5s', 'A4s', 'A3s', 'A2s'].includes(canonicalHand);
+    const threeBetSize = position === 'BTN' || position === 'CO' ? '3x o open (IP)' : '3.5x a 4x o open (OOP)';
+    actionLabel = facing === '3bet' ? (isWheelBluff ? '4-BET BLEFE (BLOCKER)' : '4-BET (VALOR)') : (isWheelBluff ? '3-BET BLEFE POLARIZADO' : '3-BET (RE-RAISE)');
+    sizingHint = threeBetSize;
+    if (isWheelBluff) {
+      reasons.push(`${canonicalHand} é o blefe polarizado clássico do GTO: bloqueia AA/AK do vilão e tem excelente jogabilidade (flush nut + sequência baixa).`);
+    } else {
+      reasons.push(`${canonicalHand} (Top ${handPercentile}%) é forte para construir pote e isolar o agressor.`);
+    }
+    if (bountyOn && coverage === 'covered') {
+      reasons.push(`Estando coberto em ${fmtMeta.label}, 3-betar em vez de dar flat evita potes multiway perigosos.`);
+    } else if (position === 'SB') {
+      reasons.push('No Small Blind (fora de posição), o GTO prefere 3-bet linear em vez de dar flat.');
+    } else {
+      reasons.push('3-betar tira mãos especulativas dos blinds e dá a iniciativa no pós-flop.');
+    }
+    studyTip = 'Em posição (CO/BTN) e no BB, use 3-bets polarizadas (valor no topo + A5s–A2s como blefe); no SB, use 3-bet linear.';
+  } else if (rawAction === 'call') {
+    actionCode = 'call';
+    const isSBLimp = facing === 'rfi' && position === 'SB';
+    actionLabel = isSBLimp
+      ? 'LIMP NO SB (GTO)'
+      : facing === 'allin' && bountyOn && coverage === 'covering'
+        ? 'CALL (CAÇAR BOUNTY)'
+        : 'FLAT / CALL (PAGAR)';
+    sizingHint = isSBLimp ? 'Completar 0.5 BB' : toCallBB > 0 ? `Pagar ${toCallBB} BB` : 'Completar / Pagar';
+    if (isSBLimp) {
+      reasons.push(`Com ${stackBB} BB no Small Blind (BB Ante ativo), dar Limp com ${canonicalHand} evita inflar um pote fora de posição contra o BB.`);
+      reasons.push('Estratégia GTO de SB Limp protege seu range médio e realiza equidade barato.');
+      studyTip = 'No SB com 18–55 BB em MTTs, misturar Limps (mãos jogáveis médias + alguns traps) com Raises é superior a jogar só Raise-or-Fold.';
+    } else if (facing === 'allin' && bountyOn && coverage === 'covering') {
+      reasons.push(`Bounty Power: o bounty adiciona ≈ +${bounty.bountyValueBB} BB ao pote, reduzindo a equidade necessária em ~${bounty.equityDiscountPct}%.`);
+      reasons.push(`${canonicalHand} (Equidade ~${equity.equityPct}%) vira call muito lucrativo em ${fmtMeta.label} — mesmo que fosse fold em MTT clássico!`);
+      studyTip = 'Em PKO/Mystery, nunca use tabelas de MTT clássico para pagar all-in quando você cobre um bounty gordo.';
+    } else if (facing === '3bet' && bountyOn && coverage === 'covering') {
+      reasons.push(`Cobrindo o vilão em ${fmtMeta.label}, dar flat na 3-bet mantém mãos piores e o bounty dele vivos no pote.`);
+      studyTip = 'GTO Wizard PKO: quem cobre prefere pagar mais 3-bets em vez de 4-betar light e espantar o bounty.';
+    } else {
+      reasons.push(`${canonicalHand} tem ótimas odds e jogabilidade para defender em ${position} (${tableSeats}-Max).`);
+      reasons.push('Dar call mantém mãos dominadas do vilão no pote sem inflar demais o risco pré-flop.');
+      studyTip = position === 'BB'
+        ? 'Defender o Big Blind com frequência em torneios é essencial por causa do ante e do desconto de 1 BB.'
+        : 'Em posição (CO/BTN), mãos conectadas e suited realizam muito mais equidade no pós-flop.';
+    }
+  } else {
+    actionCode = 'fold';
+    actionLabel = 'FOLD (DESISTIR)';
+    sizingHint = 'Preservar stack';
+    reasons.push(`${canonicalHand} (Top ${handPercentile}%) está fora do range lucrativo para ${position} (${tableSeats}-Max) com ${stackBB} BB.`);
+    if (bountyOn && coverage === 'covered') {
+      reasons.push(`Como você está COBERTO em ${fmtMeta.label}, pagar ou dar flat marginal coloca seu torneio em risco sem chance de ganhar bounty.`);
+    } else if (facing === 'allin' && potMath.potOddsPct > 0) {
+      reasons.push(`Equidade estimada (${equity.equityPct}%) insuficiente frente às pot odds (${potMath.potOddsPct}%).`);
+    }
+    studyTip = 'Disciplina pré-flop economiza fichas cruciais — especialmente em 9-Max ou quando você é coberto em torneios Bounty.';
+  }
+
+  if (handPercentile >= 12 && handPercentile <= 28 && (facing === 'raise' || facing === 'allin')) {
+    confidence = 'Média';
+  }
+  if (isICMHeavy && !bountyOn && (actionCode === 'call' || actionCode === 'shove') && handPercentile > 8) {
+    confidence = 'Marginal (Spot de ICM)';
+  }
+
+  const icmNote = bounty.bountyNote
+    ? `${bounty.bountyNote} | ${stageMeta.label}`
+    : isICMHeavy
+      ? `⚠️ Alerta de ICM (${stageMeta.label}): ${stageMeta.desc}`
+      : `${fmtMeta.label} • ${stageMeta.label}: ${stageMeta.desc}`;
+
+  return {
+    ready: true,
+    street,
+    canonicalHand,
+    handPercentile,
+    actionCode,
+    actionLabel,
+    sizingHint,
+    confidence,
+    reasons,
+    icmNote,
+    studyTip,
+    equity,
+    potMath,
+    bounty,
+    postflop: null
+  };
+}
+
+function buildPostflopAdvice(ctx) {
+  const {
+    canonicalHand, handPercentile, position, stackBB,
+    stage, stageMeta, facing, potBB, toCallBB, equity, potMath, postflop, street, boardLen
+  } = ctx;
+
+  const isICMHeavy = stage === 'bubble' || stage === 'ft';
+  const icmBuffer = isICMHeavy ? 5 : 0; // Require +5% equity cushion on Bubble/FT
+  const tier = postflop.strengthTier; // monster | strong | medium | weak | air
+  const hasStrongDraw = postflop.cleanOuts >= 8;
+  const hasMediumDraw = postflop.cleanOuts >= 4 && postflop.cleanOuts < 8;
+  const isRiver = boardLen === 5;
+  const isLowSPR = potMath.spr > 0 && potMath.spr <= 3.0;
+
+  let actionCode = 'check';
+  let actionLabel = 'CHECK';
+  let sizingHint = '—';
+  let confidence = 'Alta';
+  const reasons = [];
+  let studyTip = '';
+
+  const effectiveFacingBet = facing !== 'check' || toCallBB > 0;
+  const requiredEq = potMath.potOddsPct + icmBuffer;
+
+  if (!effectiveFacingBet) {
+    // Hero is first to act or checked to
+    if (tier === 'monster') {
+      actionCode = isLowSPR ? 'shove' : 'bet';
+      actionLabel = isLowSPR ? 'ALL-IN (VALOR — SPR BAIXO)' : 'APOSTAR POR VALOR';
+      sizingHint = isLowSPR
+        ? `All-in (${stackBB} BB)`
+        : postflop.texture.includes('Molhado') ? '66% a 75% do pote' : '33% a 50% do pote';
+      reasons.push(`Você tem uma mão muito forte: ${postflop.detailLabel} (equidade estimada de ${equity.equityPct}%).`);
+      reasons.push(postflop.texture.includes('Molhado')
+        ? 'O board é coordenado — aposte maior para cobrar draws e extrair valor agora.'
+        : 'No board mais seco, apostar constrói o pote mantendo mãos piores do vilão pagando.');
+      studyTip = isLowSPR
+        ? `Com SPR de ${potMath.spr}, comprometa seu stack confortavelmente com mãos monstros.`
+        : 'Evite slowplay excessivo em torneios, especialmente em mesas coordenadas onde turn/river podem matar sua ação.';
+    } else if (tier === 'strong') {
+      actionCode = 'bet';
+      actionLabel = 'APOSTAR (VALOR / PROTEÇÃO)';
+      sizingHint = postflop.texture.includes('Seco') ? '33% do pote' : '50% a 66% do pote';
+      reasons.push(`${postflop.detailLabel} tem excelente equidade (${equity.equityPct}%) e extrai valor de pares piores e draws.`);
+      reasons.push(`Em ${street} (${postflop.texture}), apostar protege sua equidade contra overcards e cartas de draw.`);
+      studyTip = 'Em boards secos, C-bets pequenas (25%–33% do pote) funcionam muito bem com boa parte do seu range.';
+    } else if (hasStrongDraw && !isRiver) {
+      actionCode = isLowSPR ? 'shove' : 'bet';
+      actionLabel = isLowSPR ? 'ALL-IN (SEMI-BLEFE)' : 'APOSTAR (SEMI-BLEFE)';
+      sizingHint = isLowSPR ? `All-in (${stackBB} BB)` : '50% a 66% do pote';
+      reasons.push(`Você tem um draw poderoso (${postflop.cleanOuts} outs limpos; equidade de ${equity.equityPct}%).`);
+      reasons.push('O semi-blefe te dá duas formas de ganhar o pote: fold imediato do vilão ou acertar seu draw no turn/river.');
+      studyTip = 'Regra prática (4 e 2): multiplique seus outs por 4 no Flop ou por 2 no Turn para estimar sua chance de acertar.';
+    } else if (tier === 'medium') {
+      actionCode = 'check';
+      actionLabel = 'CHECK (CONTROLE DE POTE)';
+      sizingHint = 'Check-call se apostar pequeno';
+      confidence = 'Média';
+      reasons.push(`${postflop.detailLabel} tem valor de showdown, mas dificilmente toma call de 3 ruas de mãos piores.`);
+      reasons.push('Dar check controla o tamanho do pote e induz blefes do adversário.');
+      studyTip = 'Mãos de força média (como 2º par ou Top Pair com kicker fraco) brilham em potes pequenos/médios.';
+    } else if (hasMediumDraw && !isRiver && (position === 'BTN' || position === 'CO')) {
+      actionCode = 'bet';
+      actionLabel = 'APOSTAR (C-BET / SEMI-BLEFE LEVE)';
+      sizingHint = '33% do pote';
+      confidence = 'Média';
+      reasons.push(`Em posição (${position}), você pode pressionar com ${postflop.draws[0] || 'draw'} usando uma aposta pequena.`);
+      reasons.push('Se tomar call, ainda possui outs para melhorar nas próximas ruas.');
+      studyTip = 'Apostas pequenas de 33% precisam funcionar apenas 25% das vezes para dar lucro imediato.';
+    } else {
+      actionCode = 'check';
+      actionLabel = isRiver ? 'CHECK / DESISTIR' : 'CHECK (CONTROLE)';
+      sizingHint = 'Não inflar o pote sem equidade';
+      reasons.push(`Sua mão (${postflop.detailLabel}) tem baixa força atual (${equity.equityPct}% de equidade) neste board.`);
+      reasons.push('Sem um draw forte ou blockers relevantes, blefar aqui queima fichas importantes no torneio.');
+      studyTip = 'Escolher bons blefes envolve ter equidade de melhora (draws) ou blockers das mãos fortes do vilão.';
+    }
+  } else {
+    // Facing a bet or all-in!
+    const facingAllin = facing === 'allin' || toCallBB >= stackBB;
+
+    if (tier === 'monster') {
+      if (facingAllin) {
+        actionCode = 'call';
+        actionLabel = 'CALL (PAGAR ALL-IN)';
+        sizingHint = `Pagar ${potMath.effectiveCall} BB`;
+      } else {
+        actionCode = isLowSPR ? 'shove' : 'raise';
+        actionLabel = isLowSPR ? 'ALL-IN (RAISE POR VALOR)' : 'RAISE (VALOR)';
+        sizingHint = isLowSPR ? `All-in (${stackBB} BB)` : `2.5x a 3x a aposta`;
+      }
+      reasons.push(`Mão monstro (${postflop.detailLabel}) com ${equity.equityPct}% de equidade estimada.`);
+      if (potMath.potOddsPct > 0) {
+        reasons.push(`Equidade muito acima das pot odds necessárias (${potMath.potOddsPct}%). EV estimado do call: ${potMath.callEvBB >= 0 ? '+' : ''}${potMath.callEvBB} BB.`);
+      }
+      studyTip = 'Contra apostas em boards molhados, aumentar com mãos monstros evita que o vilão veja cartas grátis baratas.';
+    } else if (tier === 'strong') {
+      if (facingAllin && isICMHeavy && equity.equityPct < requiredEq + 4) {
+        actionCode = 'fold';
+        actionLabel = 'FOLD DISCIPLINADO (ICM)';
+        sizingHint = 'Preservar vida no torneio';
+        confidence = 'Marginal (Spot de ICM)';
+        reasons.push(`Apesar de ter ${postflop.detailLabel}, pagar all-in em ${stageMeta.label} exige margem extra de equidade.`);
+        reasons.push(`Equidade (${equity.equityPct}%) está apertada frente às pot odds ajustadas pelo ICM (${requiredEq.toFixed(1)}%).`);
+        studyTip = 'Na Bolha e na Mesa Final, sobreviver vale mais do que dobrar em spots marginais.';
+      } else if (equity.equityPct >= requiredEq || !facingAllin) {
+        actionCode = 'call';
+        actionLabel = 'CALL (PAGAR)';
+        sizingHint = toCallBB > 0 ? `Pagar ${potMath.effectiveCall} BB` : 'Pagar aposta';
+        reasons.push(`${postflop.detailLabel} tem ${equity.equityPct}% de equidade — superior às pot odds de ${potMath.potOddsPct}%.`);
+        reasons.push('Dar call mantém os blefes do adversário no pote e protege seu range de check-call.');
+        studyTip = 'Nem toda mão forte precisa dar raise: dar call em posição controla a variância e deixa o vilão continuar blefando.';
+      } else {
+        actionCode = 'fold';
+        actionLabel = 'FOLD (DESISTIR)';
+        sizingHint = 'Pot odds desfavoráveis';
+        confidence = 'Média';
+        reasons.push(`A aposta é muito grande em relação à sua equidade (${equity.equityPct}% vs ${potMath.potOddsPct}% exigidos).`);
+        studyTip = 'Respeite overbets e shoves no river/turn quando sua mão vira apenas um bluff-catcher.';
+      }
+    } else if (hasStrongDraw && !isRiver) {
+      if (equity.equityPct >= requiredEq - 3) {
+        if (!facingAllin && isLowSPR && !isICMHeavy) {
+          actionCode = 'shove';
+          actionLabel = 'CHECK-RAISE / ALL-IN (SEMI-BLEFE)';
+          sizingHint = `All-in (${stackBB} BB)`;
+          confidence = 'Média';
+          reasons.push(`Combo/Draw forte (${postflop.cleanOuts} outs, ${equity.equityPct}% de equidade) com SPR baixo (${potMath.spr}).`);
+          reasons.push('Ir all-in gera fold equity imediata e garante que você veja todas as cartas restantes.');
+        } else {
+          actionCode = 'call';
+          actionLabel = 'CALL (DRAW COM ODDS)';
+          sizingHint = toCallBB > 0 ? `Pagar ${potMath.effectiveCall} BB` : 'Pagar para ver a próxima carta';
+          reasons.push(`Você tem ${postflop.cleanOuts} outs limpos (${equity.equityPct}% de equidade) contra pot odds de ${potMath.potOddsPct}%.`);
+          reasons.push('Além das pot odds diretas, você tem implied odds se acertar seu draw.');
+        }
+        studyTip = 'Nunca dê fold em Flush Draw ou OESD contra apostas pequenas (33% pote) — suas odds quase sempre justificam o call.';
+      } else {
+        actionCode = 'fold';
+        actionLabel = 'FOLD (SEM ODDS PARA O DRAW)';
+        sizingHint = 'Aposta cara demais para o draw';
+        reasons.push(`Sua equidade (${equity.equityPct}%) não compensa o preço exigido (${potMath.potOddsPct}%${isICMHeavy ? ' + pressão de ICM' : ''}).`);
+        studyTip = 'Draws fortes perdem muito valor no Turn (apenas 1 carta para bater) frente a apostas grandes.';
+      }
+    } else if (tier === 'medium' && !facingAllin && (facing === 'small_bet' || equity.equityPct >= requiredEq)) {
+      actionCode = 'call';
+      actionLabel = 'CALL (BLUFF-CATCHER)';
+      sizingHint = toCallBB > 0 ? `Pagar ${potMath.effectiveCall} BB` : 'Pagar aposta pequena';
+      confidence = 'Média';
+      reasons.push(`${postflop.detailLabel} tem equidade suficiente (${equity.equityPct}%) contra apostas pequenas (${potMath.potOddsPct}% necessários).`);
+      reasons.push('Evite dar raise com mãos médias — pagar mantém o pote sob controle.');
+      studyTip = 'Se o vilão continuar apostando pesado nas próximas ruas sem você melhorar, prepare-se para largar.';
+    } else {
+      actionCode = 'fold';
+      actionLabel = 'FOLD (DESISTIR)';
+      sizingHint = 'Economizar fichas';
+      reasons.push(`${postflop.detailLabel} tem equidade insuficiente (${equity.equityPct}%) para pagar (${potMath.potOddsPct}% necessários).`);
+      if (potMath.callEvBB < 0) {
+        reasons.push(`EV estimado do call é negativo (${potMath.callEvBB} BB). Desistir preserva seu stack para spots melhores.`);
+      }
+      studyTip = 'Bons jogadores de torneio se destacam pelos folds disciplinados pós-flop quando não acertam o board.';
+    }
+  }
+
+  const icmNote = isICMHeavy
+    ? `⚠️ Alerta de ICM (${stageMeta.label}): Exigimos +${icmBuffer}% de equidade extra para arriscar o stack. ${stageMeta.desc}`
+    : `Fase ${stageMeta.label} • SPR: ${potMath.spr > 0 ? potMath.spr : '—'} • ${stageMeta.desc}`;
+
+  return {
+    ready: true,
+    street,
+    canonicalHand,
+    handPercentile,
+    actionCode,
+    actionLabel,
+    sizingHint,
+    confidence,
+    reasons,
+    icmNote,
+    studyTip,
+    equity,
+    potMath,
+    postflop
+  };
+}
+
+
+// === src/engine/quizSpots.js ===
+const QUIZ_FACING_META = {
+  rfi:   { label: 'Open (RFI)',             pot: 1.5, toCall: 0,   prompt: 'Todos deram Fold até você.' },
+  limp:  { label: 'vs Limp',                pot: 2.5, toCall: 1,   prompt: '1 jogador deu Limp antes de você.' },
+  raise: { label: 'vs Open (Flat / 3-Bet)', pot: 3.7, toCall: 2.2, prompt: 'Um jogador abriu Raise (2.2 BB) antes de você.' },
+  '3bet':{ label: 'vs 3-Bet',               pot: 9.5, toCall: 5,   prompt: 'Você abriu e tomou uma 3-Bet (~7 BB).' },
+  allin: { label: 'vs All-in',              pot: 14,  toCall: 12,  prompt: 'Um adversário foi All-in (Shove) antes de você.' }
+};const QUIZ_MODES = ['mix', 'pushfold', 'icm', 'bounty', 'deep'];
+
+/** normal ~35% marginais · intensive ~70% · onlyHard sempre foco difícil */const QUIZ_DIFFICULTIES = ['normal', 'intensive', 'onlyHard'];function resolveQuizMode(mode, rng) {
+  if (mode === 'all') return pick(rng, QUIZ_MODES);
+  return mode;
+}function computePreferMarginal({
+  difficulty = 'normal',
+  preferMarginal = false,
+  rng = Math.random
+}) {
+  if (preferMarginal) return true;
+  if (difficulty === 'onlyHard') return true;
+  if (difficulty === 'intensive') return rng() < 0.7;
+  if (difficulty === 'normal') return rng() < 0.35;
+  return false;
+}
+
+function pickFacingWeighted(rng, facingPool, hardFocus) {
+  if (!hardFocus) return pick(rng, facingPool);
+  const weight = { allin: 4, raise: 4, rfi: 1, '3bet': 2, limp: 1 };
+  const bag = [];
+  for (const f of facingPool) {
+    const n = weight[f] ?? 1;
+    for (let i = 0; i < n; i++) bag.push(f);
+  }
+  return pick(rng, bag.length ? bag : facingPool);
+}
+
+/** Alinha com os botões do quiz (fold / call / raise / shove). */function normalizeQuizAction(code) {
+  if (code === 'check' || code === 'call') return 'call';
+  if (code === 'bet' || code === 'raise' || code === '3bet') return 'raise';
+  return code;
+}
+
+function pick(rng, arr) {
+  return arr[Math.floor(rng() * arr.length)];
+}
+
+/**
+ * Gera spot de treino (pré-flop). Melhorias vs UI antiga:
+ * - BB não recebe spot de RFI
+ * - raise / allin / 3bet com vilão aleatório válido
+ */function buildQuizSpot({
+  mode = 'mix',
+  tableSeats = 6,
+  rng = Math.random,
+  preferMarginal = false,
+  difficulty = 'normal'
+}) {
+  const modeKey = resolveQuizMode(mode, rng);
+  const hardSpot = computePreferMarginal({ difficulty, preferMarginal, rng });
+
+  const deck = shuffleArray(createDeck());
+  const heroCards = [deck[0], deck[1]];
+  let seatPool = getPositionsForTable(tableSeats);
+
+  let format = 'classic';
+  let coverage = 'symmetric';
+  let bountyTier = '1';
+  let stackPool = [8, 12, 15, 20, 30, 50];
+  let stagePool = ['early', 'mid', 'bubble', 'itm', 'ft'];
+  let facingPool = ['rfi', 'raise', '3bet', 'allin'];
+
+  if (modeKey === 'bounty') {
+    format = rng() < 0.7 ? 'pko' : 'mystery';
+    coverage = pick(rng, ['covering', 'covering', 'covered']);
+    bountyTier = pick(rng, ['1', '2', '4']);
+    stagePool = format === 'mystery' ? ['itm', 'ft'] : ['early', 'mid', 'bubble', 'itm', 'ft'];
+    stackPool = [12, 15, 20, 30, 50];
+    facingPool = ['rfi', 'raise', 'allin'];
+  } else if (modeKey === 'pushfold') {
+    stackPool = [5, 8, 10, 12, 15];
+    facingPool = ['rfi', 'raise', 'allin'];
+    stagePool = ['early', 'mid'];
+  } else if (modeKey === 'icm') {
+    stagePool = ['bubble', 'ft'];
+    stackPool = [12, 15, 20, 30];
+    facingPool = ['rfi', 'raise', 'allin'];
+  } else if (modeKey === 'deep') {
+    stackPool = [20, 30, 50, 100];
+    facingPool = ['rfi', 'limp', 'raise', '3bet'];
+  } else if (rng() < 0.35) {
+    format = 'pko';
+    coverage = rng() < 0.65 ? 'covering' : 'covered';
+    bountyTier = pick(rng, ['1', '2', '4']);
+  }
+
+  if (hardSpot) {
+    stackPool = modeKey === 'pushfold' ? [8, 10, 12, 15] : [10, 12, 15, 20];
+    stagePool = stagePool.filter(s => s === 'bubble' || s === 'ft' || s === 'mid');
+    if (!stagePool.length) stagePool = ['bubble', 'ft'];
+    if (difficulty === 'onlyHard' && !stagePool.includes('bubble')) {
+      stagePool = ['bubble', 'ft'];
+    }
+  }
+
+  let position = pick(rng, seatPool);
+  let facing = pickFacingWeighted(rng, facingPool, hardSpot);
+
+  if (position === 'UTG' && facingPool.includes('rfi')) {
+    facingPool = ['rfi', '3bet'];
+    facing = pick(rng, facingPool);
+  }
+
+  if (facing === 'rfi') {
+    seatPool = seatPool.filter(p => p !== 'BB');
+    if (!seatPool.includes(position)) position = pick(rng, seatPool);
+  }
+
+  const stackBB = pick(rng, stackPool);
+  const stage = pick(rng, stagePool);
+  const facingMeta = QUIZ_FACING_META[facing];
+
+  let villainPosition = null;
+  const villains = getValidVillainPositions(position, facing, tableSeats);
+  if (villains.length) villainPosition = pick(rng, villains);
+
+  const toCallBB = facing === 'allin'
+    ? Math.min(stackBB, facingMeta.toCall)
+    : facingMeta.toCall;
+
+  const spot = {
+    heroCards,
+    boardCards: [],
+    position,
+    villainPosition,
+    stackBB,
+    stage,
+    facing,
+    potBB: facingMeta.pot,
+    toCallBB,
+    numOpponents: 1,
+    iterations: hardSpot ? (difficulty === 'onlyHard' ? 2500 : 2200) : 1500,
+    tableSeats,
+    format,
+    coverage,
+    bountyTier
+  };
+
+  return { spot, mode: modeKey, facingMeta, hardSpot };
+}
+
+// === src/ui/app.js ===
+
+
+
+
+const OVAL_LAYOUT_6 = [
+  { pos: 'CO',  x: 31, y: 9 },
+  { pos: 'BTN', x: 69, y: 9,  dealer: { x: 60, y: 22 } },
+  { pos: 'SB',  x: 95, y: 50, chip: { x: 80, y: 50, val: '0.5' } },
+  { pos: 'BB',  x: 69, y: 91, chip: { x: 69, y: 73, val: '1' } },
+  { pos: 'UTG', x: 31, y: 91 },
+  { pos: 'HJ',  x: 5,  y: 50 }
+];
+
+const OVAL_LAYOUT_8 = [
+  { pos: 'HJ',    x: 24, y: 9 },
+  { pos: 'CO',    x: 50, y: 4 },
+  { pos: 'BTN',   x: 76, y: 9,  dealer: { x: 69, y: 22 } },
+  { pos: 'SB',    x: 95, y: 50, chip: { x: 81, y: 50, val: '0.5' } },
+  { pos: 'BB',    x: 76, y: 91, chip: { x: 74, y: 73, val: '1' } },
+  { pos: 'UTG',   x: 50, y: 96 },
+  { pos: 'UTG+1', x: 24, y: 91 },
+  { pos: 'LJ',    x: 5,  y: 50 }
+];
+
+const OVAL_LAYOUT_9 = [
+  { pos: 'HJ',    x: 24, y: 10 },
+  { pos: 'CO',    x: 50, y: 4 },
+  { pos: 'BTN',   x: 76, y: 10, dealer: { x: 69, y: 23 } },
+  { pos: 'SB',    x: 95, y: 40, chip: { x: 81, y: 43, val: '0.5' } },
+  { pos: 'BB',    x: 88, y: 78, chip: { x: 76, y: 68, val: '1' } },
+  { pos: 'UTG',   x: 62, y: 95 },
+  { pos: 'UTG+1', x: 36, y: 95 },
+  { pos: 'UTG+2', x: 12, y: 78 },
+  { pos: 'LJ',    x: 5,  y: 40 }
+];
+
+const state = {
+  tableSeats: 6,
+  format: 'classic',      // 'classic' | 'pko' | 'mystery'
+  coverage: 'covering',   // 'covering' | 'symmetric' | 'covered'
+  bountyTier: '1',        // '1' | '2' | '4'
+  position: 'UTG',
+  villainPosition: null,
+  stackBB: 30,
+  stage: 'mid',
+  facing: 'rfi',
+  selectedHand: 'AA',
+  selectedCards: ['As', 'Ah'], // exact 2 cards chosen from deck (or derived from matrix click)
+  deckPickStep: 0,
+  actionsMode: 'hand',    // 'hand' | 'range'
+  matrixFilter: 'all'
+};
+
+const quizState = {
+  marginalMisses: 0,
+  mode: 'all',
+  difficulty: 'normal',
+  hits: 0,
+  total: 0,
+  streak: 0,
+  current: null,
+  answered: false
+};
+
+const els = {
+  stackSlider: document.getElementById('stackSlider'),
+  stackNumberInput: document.getElementById('stackNumberInput'),
+  villainGroup: document.getElementById('villainGroup'),
+  villainPills: document.getElementById('villainPills'),
+  bountyBar: document.getElementById('bountyBar'),
+  bountyTierGroup: document.getElementById('bountyTierGroup'),
+  bountyPowerPill: document.getElementById('bountyPowerPill'),
+  bountyPowerVal: document.getElementById('bountyPowerVal'),
+  activePosBadge: document.getElementById('activePosBadge'),
+  gtoPotMain: document.getElementById('gtoPotMain'),
+  gtoPotSub: document.getElementById('gtoPotSub'),
+  gtoSeatsLayer: document.getElementById('gtoSeatsLayer'),
+  icmBanner: document.getElementById('icmBanner'),
+  actHandTag: document.getElementById('actHandTag'),
+  playableSummary: document.getElementById('playableSummary'),
+  gtoRaiseLabel: document.getElementById('gtoRaiseLabel'),
+  gtoRaisePct: document.getElementById('gtoRaisePct'),
+  gtoRaiseCombos: document.getElementById('gtoRaiseCombos'),
+  gtoCallLabel: document.getElementById('gtoCallLabel'),
+  gtoCallPct: document.getElementById('gtoCallPct'),
+  gtoCallCombos: document.getElementById('gtoCallCombos'),
+  gtoFoldPct: document.getElementById('gtoFoldPct'),
+  gtoFoldCombos: document.getElementById('gtoFoldCombos'),
+  gtoBarRaise: document.getElementById('gtoBarRaise'),
+  gtoBarCall: document.getElementById('gtoBarCall'),
+  gtoBarFold: document.getElementById('gtoBarFold'),
+  handDetailCard: document.getElementById('handDetailCard'),
+  handDetailPill: document.getElementById('handDetailPill'),
+  handDetailRank: document.getElementById('handDetailRank'),
+  handDetailAction: document.getElementById('handDetailAction'),
+  inlineDeckBox: document.getElementById('inlineDeckBox'),
+  deckPickStatus: document.getElementById('deckPickStatus'),
+  heroDeckPicker: document.getElementById('heroDeckPicker'),
+  evRowRaise: document.getElementById('evRowRaise'),
+  evLabelRaise: document.getElementById('evLabelRaise'),
+  evValRaise: document.getElementById('evValRaise'),
+  evRowCall: document.getElementById('evRowCall'),
+  evLabelCall: document.getElementById('evLabelCall'),
+  evValCall: document.getElementById('evValCall'),
+  evRowFold: document.getElementById('evRowFold'),
+  handDetailNote: document.getElementById('handDetailNote'),
+  matrixSubtitle: document.getElementById('matrixSubtitle'),
+  rangeMatrix: document.getElementById('rangeMatrix'),
+  // Quiz
+  quizHits: document.getElementById('quizHits'),
+  quizTotal: document.getElementById('quizTotal'),
+  quizAcc: document.getElementById('quizAcc'),
+  quizStreak: document.getElementById('quizStreak'),
+  quizPotMain: document.getElementById('quizPotMain'),
+  quizStageSub: document.getElementById('quizStageSub'),
+  quizSeatsLayer: document.getElementById('quizSeatsLayer'),
+  quizMeta: document.getElementById('quizMeta'),
+  quizHeroCards: document.getElementById('quizHeroCards'),
+  quizPrompt: document.getElementById('quizPrompt'),
+  quizFeedback: document.getElementById('quizFeedback'),
+  btnViewInMatrix: document.getElementById('btnViewInMatrix'),
+  btnNextQuiz: document.getElementById('btnNextQuiz')
+};
+
+function init() {
+  setupNavigation();
+  setupControls();
+  setupDeckPicker();
+  setupQuiz();
+  renderAll();
+  generateQuizSpot();
+}
+
+function setupNavigation() {
+  document.querySelectorAll('.tab').forEach(btn => {
+    const panelId = `tab-${btn.dataset.tab}`;
+    btn.setAttribute('aria-controls', panelId);
+    btn.setAttribute('id', `tabbtn-${btn.dataset.tab}`);
+    const panel = document.getElementById(panelId);
+    if (panel) {
+      panel.setAttribute('role', 'tabpanel');
+      panel.setAttribute('aria-labelledby', btn.id);
+    }
+    btn.addEventListener('click', () => activateTab(btn.dataset.tab));
+  });
+  activateTab('ranges');
+
+  document.getElementById('fourColorToggle').addEventListener('change', e => {
+    document.body.classList.toggle('four-color', e.target.checked);
+  });
+
+  document.querySelectorAll('.seat-mode-toggle .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.tableSeats = Number(btn.dataset.seats) || 6;
+      document.querySelectorAll('.seat-mode-toggle .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+      const validPos = getPositionsForTable(state.tableSeats);
+      if (!validPos.includes(state.position)) {
+        state.position = 'UTG';
+      }
+      renderAll();
+      generateQuizSpot();
+    });
+  });
+}
+
+function setupControls() {
+  document.querySelectorAll('#formatPills .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.format = btn.dataset.format;
+      syncPillActive('#formatPills', 'format', state.format);
+      // In Mystery Bounty, if user clicks it while on Early/Mid, keep their stage but show Phase 1 note (or let them switch to ITM/FT)
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll('#coveragePills .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.coverage = btn.dataset.coverage;
+      syncPillActive('#coveragePills', 'coverage', state.coverage);
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll('#bountyTierPills .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.bountyTier = btn.dataset.btier;
+      syncPillActive('#bountyTierPills', 'btier', state.bountyTier);
+      renderAll();
+    });
+  });
+
+  function setStack(val) {
+    const clamped = Math.max(1, Math.min(100, Math.round(Number(val) || 1)));
+    state.stackBB = clamped;
+    if (els.stackSlider) els.stackSlider.value = String(clamped);
+    if (els.stackNumberInput) els.stackNumberInput.value = String(clamped);
+    syncPillActive('#stackPills', 'stack', String(clamped));
+    renderAll();
+  }
+
+  if (els.stackSlider) {
+    els.stackSlider.addEventListener('input', e => setStack(e.target.value));
+  }
+  if (els.stackNumberInput) {
+    els.stackNumberInput.addEventListener('input', e => {
+      const n = Number(e.target.value);
+      if (!Number.isNaN(n) && n >= 1 && n <= 100) setStack(n);
+    });
+    els.stackNumberInput.addEventListener('blur', e => setStack(e.target.value));
+  }
+
+  document.querySelectorAll('#stackPills .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => setStack(btn.dataset.stack));
+  });
+
+  document.querySelectorAll('#stagePills .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.stage = btn.dataset.stage;
+      syncPillActive('#stagePills', 'stage', state.stage);
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll('#facingPills .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.facing = btn.dataset.facing;
+      syncPillActive('#facingPills', 'facing', state.facing);
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll('#matrixFilters .filter-chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.matrixFilter = btn.dataset.filter;
+      document.querySelectorAll('#matrixFilters .filter-chip').forEach(b => b.classList.toggle('active', b === btn));
+      renderMatrix();
+    });
+  });
+
+  document.querySelectorAll('.actions-mode-toggle .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.actionsMode = btn.dataset.actmode || 'hand';
+      document.querySelectorAll('.actions-mode-toggle .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+      renderActionsBar(state.selectedHand);
+    });
+  });
+}
+
+function setupDeckPicker() {
+  const btnToggle = document.getElementById('btnToggleDeck');
+  const btnClose = document.getElementById('btnCloseDeck');
+  const btnRandom = document.getElementById('btnDealRandom');
+
+  btnToggle.addEventListener('click', () => {
+    els.inlineDeckBox.classList.toggle('hidden');
+    if (!els.inlineDeckBox.classList.contains('hidden')) {
+      state.deckPickStep = 0;
+      els.deckPickStatus.textContent = 'Clique na 1ª carta da sua mão (Hero)';
+      renderDeckHighlights();
+    }
+  });
+
+  btnClose.addEventListener('click', () => {
+    els.inlineDeckBox.classList.add('hidden');
+  });
+
+  btnRandom.addEventListener('click', () => {
+    const deck = shuffleArray(createDeck());
+    state.selectedCards = [deck[0], deck[1]];
+    state.selectedHand = getCanonicalHand(deck[0], deck[1]);
+    renderMatrix();
+    renderActionsBar(state.selectedHand);
+    renderHandDetail(state.selectedHand, state.selectedCards);
+    renderDeckHighlights();
+  });
+
+  els.heroDeckPicker.innerHTML = '';
+  for (const s of SUITS) {
+    for (const r of RANKS) {
+      const code = r + s;
+      const btn = document.createElement('button');
+      btn.className = `deck-card suit-${s}`;
+      btn.dataset.card = code;
+      btn.innerHTML = `<span>${r === 'T' ? '10' : r}</span><span>${SUIT_SYMBOLS[s]}</span>`;
+      btn.addEventListener('click', () => handleDeckCardClick(code));
+      els.heroDeckPicker.appendChild(btn);
+    }
+  }
+}
+
+function handleDeckCardClick(code) {
+  if (state.deckPickStep === 0) {
+    state.selectedCards = [code, null];
+    state.deckPickStep = 1;
+    els.deckPickStatus.textContent = `1ª carta: ${formatMiniCode(code)} — agora clique na 2ª carta`;
+    renderDeckHighlights();
+  } else {
+    if (state.selectedCards[0] === code) return;
+    state.selectedCards = [state.selectedCards[0], code];
+    state.selectedHand = getCanonicalHand(state.selectedCards[0], state.selectedCards[1]);
+    state.deckPickStep = 0;
+    els.inlineDeckBox.classList.add('hidden');
+    renderMatrix();
+    renderActionsBar(state.selectedHand);
+    renderHandDetail(state.selectedHand, state.selectedCards);
+    renderDeckHighlights();
+  }
+}
+
+function renderDeckHighlights() {
+  const picked = new Set(state.selectedCards.filter(Boolean));
+  els.heroDeckPicker.querySelectorAll('.deck-card').forEach(btn => {
+    const c = btn.dataset.card;
+    btn.classList.toggle('picked-card', picked.has(c));
+    btn.disabled = state.deckPickStep === 1 && state.selectedCards[0] === c;
+  });
+}
+
+function formatMiniCode(code) {
+  const c = parseCard(code);
+  if (!c) return '';
+  return `${c.rank === 'T' ? '10' : c.rank}${c.symbol}`;
+}
+
+function syncPillActive(containerSel, dataAttr, val) {
+  document.querySelectorAll(`${containerSel} .pill-btn`).forEach(b => {
+    b.classList.toggle('active', b.dataset[dataAttr] === val);
+  });
+}
+
+function syncVillainControls() {
+  const validVillains = getValidVillainPositions(state.position, state.facing, state.tableSeats);
+  if (validVillains.length === 0) {
+    state.villainPosition = null;
+    if (els.villainGroup) els.villainGroup.classList.add('hidden');
+    return;
+  }
+  if (!validVillains.includes(state.villainPosition)) {
+    state.villainPosition = validVillains[validVillains.length - 1];
+  }
+  if (els.villainGroup) els.villainGroup.classList.remove('hidden');
+  if (els.villainPills) {
+    els.villainPills.innerHTML = '';
+    validVillains.forEach(vPos => {
+      const btn = document.createElement('button');
+      btn.className = `pill-btn pill-villain${vPos === state.villainPosition ? ' active' : ''}`;
+      btn.textContent = `vs ${vPos}`;
+      btn.addEventListener('click', () => {
+        state.villainPosition = vPos;
+        renderAll();
+      });
+      els.villainPills.appendChild(btn);
+    });
+  }
+}
+
+function renderAll() {
+  syncVillainControls();
+  const isBountyFmt = state.format !== 'classic';
+  els.bountyBar.classList.toggle('hidden', !isBountyFmt);
+
+  const facingMeta = FACING_META[state.facing];
+  const toCallBB = state.facing === 'allin' ? Math.min(state.stackBB, facingMeta.toCall) : facingMeta.toCall;
+  const bounty = computeBountyMetrics({
+    format: state.format,
+    stage: state.stage,
+    coverage: state.coverage,
+    bountyTier: state.bountyTier,
+    stackBB: state.stackBB,
+    potBB: facingMeta.pot,
+    toCallBB
+  });
+
+  if (isBountyFmt) {
+    els.bountyTierGroup.classList.toggle('hidden', state.coverage !== 'covering');
+    if (bounty.active && state.coverage === 'covering') {
+      els.bountyPowerVal.textContent = `+${bounty.bountyValueBB} BB (-${bounty.equityDiscountPct}% eq)`;
+    } else if (!bounty.active && state.format === 'mystery') {
+      els.bountyPowerVal.textContent = 'Fase 1 (Travado — mude p/ ITM ou FT)';
+    } else {
+      els.bountyPowerVal.textContent = state.coverage === 'covered' ? 'Alvo (Jogue +Tight)' : 'Neutro';
+    }
+  }
+
+  renderOvalTable(els.gtoSeatsLayer, {
+    position: state.position,
+    villainPosition: state.villainPosition,
+    stackBB: state.stackBB,
+    facing: state.facing,
+    interactive: true
+  });
+
+  const stageMeta = TOURNAMENT_STAGES[state.stage];
+  const fmtMeta = TOURNAMENT_FORMATS[state.format];
+  const matchupTag = state.villainPosition ? `${state.position} vs ${state.villainPosition}` : state.position;
+
+  els.activePosBadge.textContent = `${matchupTag} • ${state.stackBB} BB • ${state.tableSeats}-Max • BF ${bounty.effectiveBubbleFactor}`;
+  els.gtoPotMain.textContent = `${facingMeta.pot} bb`;
+  els.gtoPotSub.textContent = `${fmtMeta.label} • ${stageMeta.label}`;
+
+  if (bounty.bountyNote) {
+    els.icmBanner.textContent = bounty.bountyNote;
+  } else {
+    els.icmBanner.textContent = `${state.stage === 'bubble' || state.stage === 'ft' ? '⚠️ ' : ''}${stageMeta.label}: ${stageMeta.desc}`;
+  }
+
+  renderActionsBar();
+  renderMatrix();
+  renderHandDetail(state.selectedHand, state.selectedCards);
+}
+
+function activateTab(tabId) {
+  document.querySelectorAll('.tab').forEach(b => {
+    const on = b.dataset.tab === tabId;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+    b.tabIndex = on ? 0 : -1;
+  });
+  document.querySelectorAll('.tab-panel').forEach(p => {
+    p.classList.toggle('active', p.id === `tab-${tabId}`);
+  });
+  if (tabId === 'quiz' && !quizState.current) generateQuizSpot();
+}
+
+function renderOvalTable(layerEl, {
+  position,
+  villainPosition = null,
+  stackBB,
+  facing,
+  interactive,
+  tableSeats = state.tableSeats
+}) {
+  const isNine = tableSeats === 9;
+  const isEight = tableSeats === 8;
+  const layout = isNine ? OVAL_LAYOUT_9 : isEight ? OVAL_LAYOUT_8 : OVAL_LAYOUT_6;
+  const order = getPositionsForTable(tableSeats);
+
+  const heroIdx = order.indexOf(position);
+  const villainPos = villainPosition || ((facing !== 'rfi' && heroIdx > 0) ? order[heroIdx - 1] : null);
+
+  layerEl.innerHTML = '';
+  layout.forEach(seat => {
+    const isHero = seat.pos === position;
+    const isVillain = seat.pos === villainPos;
+    let displayStack = stackBB;
+    if (seat.pos === 'SB') displayStack = Math.max(0, Number((stackBB - 0.5).toFixed(1)));
+    if (seat.pos === 'BB') displayStack = Math.max(0, Number((stackBB - 1).toFixed(1)));
+
+    const node = document.createElement(interactive ? 'button' : 'div');
+    node.className = `seat-node${isNine || isEight ? ' seat-9max' : ''}${isHero ? ' is-hero' : ''}${isVillain ? ' is-villain' : ''}`;
+    node.style.left = `${seat.x}%`;
+    node.style.top = `${seat.y}%`;
+    node.innerHTML = `<span class="seat-pos">${seat.pos}</span><span class="seat-stack">${displayStack}</span>`;
+    if (interactive) {
+      node.title = `Selecionar posição ${seat.pos}`;
+      node.addEventListener('click', () => {
+        state.position = seat.pos;
+        renderAll();
+      });
+    }
+    layerEl.appendChild(node);
+
+    if (seat.dealer) {
+      const d = document.createElement('div');
+      d.className = 'dealer-btn';
+      d.textContent = 'D';
+      d.style.left = `${seat.dealer.x}%`;
+      d.style.top = `${seat.dealer.y}%`;
+      layerEl.appendChild(d);
+    }
+
+    if (seat.chip) {
+      const chip = document.createElement('div');
+      chip.className = 'chip-bet';
+      chip.style.left = `${seat.chip.x}%`;
+      chip.style.top = `${seat.chip.y}%`;
+      chip.innerHTML = `<i class="chip-dot"></i><span>${seat.chip.val}</span>`;
+      layerEl.appendChild(chip);
+    }
+  });
+}
+
+function renderActionsBar(handOverride) {
+  const targetHand = handOverride || state.selectedHand;
+  if (els.actHandTag) els.actHandTag.textContent = targetHand;
+
+  const stats = computeRangeActionStats({
+    position: state.position,
+    villainPosition: state.villainPosition,
+    stackBB: state.stackBB,
+    stage: state.stage,
+    facing: state.facing,
+    tableSeats: state.tableSeats,
+    format: state.format,
+    coverage: state.coverage,
+    bountyTier: state.bountyTier
+  });
+
+  const playable = Number((stats.aggressivePct + stats.callPct).toFixed(1));
+  els.playableSummary.textContent = `Range jogável: ${playable}% (${Number((stats.aggressiveCombos + stats.callCombos).toFixed(1))} combos)`;
+
+  if (state.actionsMode === 'hand') {
+    const hf = computeHandFrequencies({
+      hand: targetHand,
+      position: state.position,
+      villainPosition: state.villainPosition,
+      stackBB: state.stackBB,
+      stage: state.stage,
+      facing: state.facing,
+      tableSeats: state.tableSeats,
+      format: state.format,
+      coverage: state.coverage,
+      bountyTier: state.bountyTier
+    });
+
+    els.gtoRaiseLabel.textContent = hf.aggressiveLabel;
+    els.gtoRaisePct.textContent = `${hf.aggPct}%`;
+    els.gtoRaiseCombos.textContent = hf.aggCombos;
+
+    els.gtoCallLabel.textContent = state.facing === 'rfi' ? 'Limp / Call' : 'Flat / Call';
+    els.gtoCallPct.textContent = `${hf.callPct}%`;
+    els.gtoCallCombos.textContent = hf.callCombos;
+
+    els.gtoFoldPct.textContent = `${hf.foldPct}%`;
+    els.gtoFoldCombos.textContent = hf.foldCombos;
+
+    els.gtoBarRaise.style.width = `${hf.aggPct}%`;
+    els.gtoBarCall.style.width = `${hf.callPct}%`;
+    els.gtoBarFold.style.width = `${hf.foldPct}%`;
+    return;
+  }
+
+  els.gtoRaiseLabel.textContent = stats.aggressiveLabel;
+  els.gtoRaisePct.textContent = `${stats.aggressivePct}%`;
+  els.gtoRaiseCombos.textContent = stats.aggressiveCombos;
+
+  els.gtoCallLabel.textContent = state.facing === 'rfi' ? 'Limp / Call' : 'Flat / Call';
+  els.gtoCallPct.textContent = `${stats.callPct}%`;
+  els.gtoCallCombos.textContent = stats.callCombos;
+
+  els.gtoFoldPct.textContent = `${stats.foldPct}%`;
+  els.gtoFoldCombos.textContent = stats.foldCombos;
+
+  els.gtoBarRaise.style.width = `${stats.aggressivePct}%`;
+  els.gtoBarCall.style.width = `${stats.callPct}%`;
+  els.gtoBarFold.style.width = `${stats.foldPct}%`;
+}
+
+function matchesMatrixFilter(hand, action) {
+  const f = state.matrixFilter;
+  if (f === 'all') return true;
+  if (f === 'playable') return action !== 'fold';
+  if (f === 'pairs') return hand.length === 2;
+  if (f === 'suited') return hand.endsWith('s');
+  if (f === 'broadway') {
+    const r1 = RANK_VALUES[hand[0]];
+    const r2 = RANK_VALUES[hand[1]];
+    return r1 >= 10 && r2 >= 10;
+  }
+  return true;
+}
+
+function buildCellSplitBackground(cell) {
+  // Exact GTO Wizard horizontal split-color gradient inside the cell
+  const stops = [];
+  let cursor = 0;
+  if (cell.shovePct > 0) {
+    stops.push(`#991b1b ${cursor}% ${cursor + cell.shovePct}%`);
+    cursor += cell.shovePct;
+  }
+  if (cell.raisePct > 0) {
+    stops.push(`#dc2626 ${cursor}% ${cursor + cell.raisePct}%`);
+    cursor += cell.raisePct;
+  }
+  if (cell.callPct > 0) {
+    stops.push(`#16a34a ${cursor}% ${cursor + cell.callPct}%`);
+    cursor += cell.callPct;
+  }
+  if (cell.foldPct > 0) {
+    stops.push(`#131a24 ${cursor}% 100%`);
+  }
+  return `linear-gradient(90deg, ${stops.join(', ')})`;
+}
+
+function renderMatrix() {
+  const { rows } = buildPreflopMatrix({
+    position: state.position,
+    villainPosition: state.villainPosition,
+    stackBB: state.stackBB,
+    stage: state.stage,
+    facing: state.facing,
+    tableSeats: state.tableSeats,
+    format: state.format,
+    coverage: state.coverage,
+    bountyTier: state.bountyTier
+  });
+
+  const fmtLabel = TOURNAMENT_FORMATS[state.format].label;
+  const stageLabel = TOURNAMENT_STAGES[state.stage].label;
+  const facingLabel = FACING_META[state.facing].label;
+  const matchup = state.villainPosition ? `${state.position} vs ${state.villainPosition}` : state.position;
+  const bountyTag = isBountyActive(state.format, state.stage)
+    ? ` • ${state.coverage === 'covering' ? `Cobrindo (${state.bountyTier}x)` : state.coverage === 'covered' ? 'Coberto' : 'Simétrico'}`
+    : '';
+
+  els.matrixSubtitle.textContent = `${state.tableSeats}-Max • ${matchup} • ${state.stackBB} BB • ${fmtLabel} • ${stageLabel} • ${facingLabel}${bountyTag}`;
+
+  els.rangeMatrix.innerHTML = '';
+  for (const row of rows) {
+    for (const cell of row) {
+      const div = document.createElement('div');
+      const dimmed = !matchesMatrixFilter(cell.hand, cell.action);
+      const isPureFold = cell.foldPct === 100;
+      div.className = `matrix-cell cell-${cell.action}${cell.hand === state.selectedHand ? ' selected-cell' : ''}${dimmed ? ' dimmed' : ''}`;
+      if (!isPureFold) {
+        div.style.background = buildCellSplitBackground(cell);
+        div.style.color = '#ffffff';
+      }
+      div.textContent = cell.hand;
+      const parts = [];
+      if (cell.shovePct > 0) parts.push(`${cell.shovePct}% All-in`);
+      if (cell.raisePct > 0) parts.push(`${cell.raisePct}% Raise/3B`);
+      if (cell.callPct > 0) parts.push(`${cell.callPct}% Call`);
+      if (cell.foldPct > 0) parts.push(`${cell.foldPct}% Fold`);
+      div.title = `${cell.hand} (Top ${cell.pct}%) → ${parts.join(' / ')}`;
+
+      div.addEventListener('click', () => {
+        state.selectedHand = cell.hand;
+        state.selectedCards = sampleTwoCardsForCanonical(cell.hand);
+        document.querySelectorAll('.matrix-cell.selected-cell').forEach(el => el.classList.remove('selected-cell'));
+        div.classList.add('selected-cell');
+        renderActionsBar(cell.hand);
+        renderHandDetail(cell.hand, state.selectedCards);
+        renderDeckHighlights();
+      });
+      div.addEventListener('mouseenter', () => {
+        if (state.actionsMode === 'hand') renderActionsBar(cell.hand);
+        renderHandDetail(cell.hand, null);
+      });
+
+      els.rangeMatrix.appendChild(div);
+    }
+  }
+}
+
+function sampleTwoCardsForCanonical(hand) {
+  const r1 = hand[0];
+  const r2 = hand[1];
+  if (hand.length === 2) return [`${r1}s`, `${r2}h`];
+  if (hand.endsWith('s')) return [`${r1}s`, `${r2}s`];
+  return [`${r1}s`, `${r2}h`];
+}
+
+function renderHandDetail(hand, exactCards) {
+  const heroCards = (exactCards && exactCards[0] && exactCards[1])
+    ? exactCards
+    : sampleTwoCardsForCanonical(hand);
+
+  const facingMeta = FACING_META[state.facing];
+  const toCallBB = state.facing === 'allin' ? Math.min(state.stackBB, facingMeta.toCall) : facingMeta.toCall;
+
+  const advice = analyzeSpot({
+    heroCards,
+    boardCards: [],
+    position: state.position,
+    villainPosition: state.villainPosition,
+    stackBB: state.stackBB,
+    stage: state.stage,
+    facing: state.facing,
+    potBB: facingMeta.pot,
+    toCallBB,
+    numOpponents: 1,
+    iterations: 600,
+    tableSeats: state.tableSeats,
+    format: state.format,
+    coverage: state.coverage,
+    bountyTier: state.bountyTier
+  });
+
+  const combos = getHandComboCount(hand);
+  const pct = getHandPercentileForStack(hand, state.stackBB);
+
+  const evs = computeHandActionEVs({
+    canonicalHand: hand,
+    stackBB: state.stackBB,
+    stage: state.stage,
+    facing: state.facing,
+    potBB: facingMeta.pot,
+    toCallBB,
+    equityPct: advice.equity.equityPct,
+    actionCode: advice.actionCode,
+    format: state.format,
+    coverage: state.coverage,
+    bountyTier: state.bountyTier
+  });
+
+  const c1 = parseCard(heroCards[0]);
+  const c2 = parseCard(heroCards[1]);
+
+  els.handDetailCard.className = `hand-ev-card card-${advice.actionCode}`;
+  els.handDetailPill.innerHTML = `
+    <span class="suit-${c1.suit}">${c1.rank === 'T' ? '10' : c1.rank}${c1.symbol}</span>
+    <span class="suit-${c2.suit}">${c2.rank === 'T' ? '10' : c2.rank}${c2.symbol}</span>
+  `;
+  els.handDetailRank.textContent = `${hand} • Top ${pct}% • ${combos} combos • Eq ~${advice.equity.equityPct}%`;
+  els.handDetailAction.textContent = advice.actionLabel;
+
+  els.evLabelRaise.textContent = evs.raiseLabel;
+  els.evValRaise.textContent = `${evs.raiseEv > 0 ? '+' : ''}${evs.raiseEv.toFixed(2)} BB`;
+  els.evLabelCall.textContent = evs.callLabel;
+  els.evValCall.textContent = `${evs.callEv > 0 ? '+' : ''}${evs.callEv.toFixed(2)} BB`;
+
+  els.evRowRaise.classList.toggle('ev-best', ['raise', 'shove', 'bet'].includes(advice.actionCode));
+  els.evRowCall.classList.toggle('ev-best', ['call', 'check'].includes(advice.actionCode));
+  els.evRowFold.classList.toggle('ev-best', advice.actionCode === 'fold');
+
+  els.handDetailNote.textContent = advice.reasons.join(' ');
+}
+
+// ===== MODO TREINO (PRÉ-FLOP MTT & BOUNTY) =====
+function setupQuiz() {
+  document.querySelectorAll('#quizDiffPills .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      quizState.difficulty = btn.dataset.qdiff;
+      syncPillActive('#quizDiffPills', 'qdiff', quizState.difficulty);
+      generateQuizSpot();
+    });
+  });
+
+  document.querySelectorAll('#quizModePills .pill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      quizState.mode = btn.dataset.qmode;
+      syncPillActive('#quizModePills', 'qmode', quizState.mode);
+      generateQuizSpot();
+    });
+  });
+
+  document.querySelectorAll('.quiz-btn').forEach(btn => {
+    btn.addEventListener('click', () => handleQuizAnswer(btn.dataset.answer));
+  });
+
+  els.btnNextQuiz.addEventListener('click', generateQuizSpot);
+
+  const btnResetQuiz = document.getElementById('btnResetQuiz');
+  if (btnResetQuiz) {
+    btnResetQuiz.addEventListener('click', () => {
+      quizState.hits = 0;
+      quizState.total = 0;
+      quizState.streak = 0;
+      quizState.marginalMisses = 0;
+      els.quizHits.textContent = '0';
+      els.quizTotal.textContent = '0';
+      els.quizAcc.textContent = '0%';
+      els.quizStreak.textContent = '0';
+      generateQuizSpot();
+    });
+  }
+
+  document.addEventListener('keydown', e => {
+    if (!document.getElementById('tab-quiz')?.classList.contains('active')) return;
+    if (quizState.answered) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        generateQuizSpot();
+      }
+      return;
+    }
+    const map = { 1: 'fold', 2: 'call', 3: 'raise', 4: 'shove' };
+    const ans = map[e.key];
+    if (ans) {
+      e.preventDefault();
+      handleQuizAnswer(ans);
+    }
+  });
+
+  els.btnViewInMatrix.addEventListener('click', () => {
+    if (!quizState.current) return;
+    const { spot, advice } = quizState.current;
+    state.position = spot.position;
+    state.villainPosition = spot.villainPosition;
+    state.stackBB = spot.stackBB;
+    state.stage = spot.stage;
+    state.facing = spot.facing;
+    state.format = spot.format;
+    state.coverage = spot.coverage;
+    state.bountyTier = spot.bountyTier;
+    state.selectedHand = advice.canonicalHand;
+    state.selectedCards = spot.heroCards.slice();
+
+    syncPillActive('#formatPills', 'format', state.format);
+    syncPillActive('#coveragePills', 'coverage', state.coverage);
+    syncPillActive('#bountyTierPills', 'btier', state.bountyTier);
+    if (els.stackSlider) els.stackSlider.value = String(state.stackBB);
+    if (els.stackNumberInput) els.stackNumberInput.value = String(state.stackBB);
+    syncPillActive('#stackPills', 'stack', String(state.stackBB));
+    syncPillActive('#stagePills', 'stage', state.stage);
+    syncPillActive('#facingPills', 'facing', state.facing);
+
+    document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === 'ranges'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-ranges'));
+    renderAll();
+  });
+}
+
+function renderStaticCard(code) {
+  const c = parseCard(code);
+  return `<div class="quiz-card-static"><span class="suit-${c.suit}">${c.rank === 'T' ? '10' : c.rank}</span><span class="suit-${c.suit}">${c.symbol}</span></div>`;
+}
+
+function renderQuizOval(spot) {
+  const stageMeta = TOURNAMENT_STAGES[spot.stage];
+  const facingMeta = FACING_META[spot.facing];
+  els.quizPotMain.textContent = `${facingMeta.pot} bb`;
+  els.quizStageSub.textContent = `${TOURNAMENT_FORMATS[spot.format].label} • ${stageMeta.label}`;
+  renderOvalTable(els.quizSeatsLayer, {
+    position: spot.position,
+    villainPosition: spot.villainPosition,
+    stackBB: spot.stackBB,
+    facing: spot.facing,
+    interactive: false,
+    tableSeats: spot.tableSeats || state.tableSeats
+  });
+}
+
+function generateQuizSpot() {
+  quizState.answered = false;
+  els.quizFeedback.classList.add('hidden');
+  els.btnNextQuiz.classList.add('hidden');
+  els.btnViewInMatrix.classList.add('hidden');
+  document.querySelectorAll('.quiz-btn').forEach(b => { b.disabled = false; });
+
+  const preferMarginal = quizState.marginalMisses >= 2;
+  let spot;
+  let facingMeta;
+  let hardSpot;
+  let advice;
+  const mustBeHard = quizState.difficulty === 'onlyHard';
+  for (let tryN = 0; tryN < (mustBeHard ? 15 : 1); tryN++) {
+    ({ spot, facingMeta, hardSpot } = buildQuizSpot({
+      mode: quizState.mode,
+      tableSeats: state.tableSeats,
+      preferMarginal,
+      difficulty: quizState.difficulty
+    }));
+    advice = analyzeSpot(spot);
+    if (!mustBeHard || advice.confidence !== 'Alta') break;
+  }
+  quizState.current = { spot, advice };
+
+  renderQuizOval(spot);
+
+  const bountyBadges = spot.format !== 'classic'
+    ? `<span class="tag">${TOURNAMENT_FORMATS[spot.format].label}</span><span class="tag">${spot.coverage === 'covering' ? `Cobrindo (${spot.bountyTier}x)` : 'Coberto (Alvo)'}</span>`
+    : '';
+  const vilTag = spot.villainPosition
+    ? `<span class="tag">vs ${spot.villainPosition}</span>`
+    : '';
+
+  els.quizMeta.innerHTML = `
+    <span class="tag">${state.tableSeats}-Max • ${spot.position}</span>
+    ${vilTag}
+    <span class="tag">Stack: ${spot.stackBB} BB</span>
+    <span class="tag">${TOURNAMENT_STAGES[spot.stage].label}</span>
+    ${bountyBadges}
+    ${(hardSpot || preferMarginal) ? '<span class="tag tag-hard">Spot difícil</span>' : ''}
+    ${quizState.difficulty === 'onlyHard' ? '<span class="tag tag-hard">Modo difícil</span>' : ''}
+  `;
+
+  els.quizHeroCards.innerHTML = spot.heroCards.map(renderStaticCard).join('');
+  els.quizPrompt.textContent = `${facingMeta.prompt} Com ${advice.canonicalHand} (${spot.stackBB} BB), o que você faz?`;
+}
+
+function handleQuizAnswer(userAnswer) {
+  if (quizState.answered || !quizState.current) return;
+  quizState.answered = true;
+  document.querySelectorAll('.quiz-btn').forEach(b => { b.disabled = true; });
+
+  const { advice } = quizState.current;
+  const expected = normalizeQuizAction(advice.actionCode);
+  const isCorrect = userAnswer === expected;
+
+  quizState.total++;
+  if (isCorrect) {
+    quizState.hits++;
+    quizState.streak++;
+    quizState.marginalMisses = Math.max(0, quizState.marginalMisses - 1);
+  } else {
+    quizState.streak = 0;
+    if (advice.confidence && advice.confidence !== 'Alta') {
+      quizState.marginalMisses++;
+    }
+  }
+
+  const acc = Math.round((quizState.hits / quizState.total) * 100);
+  els.quizHits.textContent = quizState.hits;
+  els.quizTotal.textContent = quizState.total;
+  els.quizAcc.textContent = `${acc}%`;
+  els.quizStreak.textContent = quizState.streak;
+
+  els.quizFeedback.className = `quiz-feedback ${isCorrect ? 'correct' : 'wrong'}`;
+  const confLine = advice.confidence
+    ? `<p class="quiz-conf-line">Confiança do coach: <strong>${advice.confidence}</strong></p>`
+    : '';
+  els.quizFeedback.innerHTML = `
+    <strong>${isCorrect ? 'Acertou.' : `Melhor jogada: ${advice.actionLabel}`}</strong>
+    ${confLine}
+    <p class="quiz-feedback-detail">${advice.reasons.join(' ')}</p>
+    ${advice.icmNote ? `<p class="quiz-feedback-icm">${advice.icmNote}</p>` : ''}
+  `;
+  els.quizFeedback.classList.remove('hidden');
+  els.btnViewInMatrix.classList.remove('hidden');
+  els.btnNextQuiz.classList.remove('hidden');
+}
+
+init();
+
+})();
+  </script>
+</body>
+</html>

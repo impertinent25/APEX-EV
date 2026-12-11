@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="ApexEV: matriz GTO pré-flop para MTT (6–9 max), ICM, PKO e modo treino com spots reais." />
+  <title>ApexEV — Hunt Maximum EV • GTO Ranges &amp; Treino Pré-Flop</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="four-color">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 36 36" width="24" height="24" fill="none">
+          <path d="M18 3L31 28H23.5L18 17.5L12.5 28H5L18 3Z" fill="url(#apexGrad)" />
+          <path d="M18 21.5L21.5 28H14.5L18 21.5Z" fill="#090B0F" />
+          <defs>
+            <linearGradient id="apexGrad" x1="5" y1="3" x2="31" y2="28" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#34D399" />
+              <stop offset="1" stop-color="#0D9488" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <div>
+        <h1 class="wordmark">APEX<span class="ev-glow">EV</span></h1>
+        <p class="subtitle">Hunt Maximum EV • Ranges GTO Pré-Flop &amp; Treino</p>
+      </div>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Áreas do aplicativo">
+      <button class="tab active" type="button" data-tab="ranges" role="tab" aria-selected="true">Matriz GTO</button>
+      <button class="tab" type="button" data-tab="quiz" role="tab" aria-selected="false" tabindex="-1">Modo treino</button>
+    </nav>
+
+    <div class="header-actions">
+      <div class="seat-mode-toggle">
+        <button class="seg-btn active" id="btnMode6Max" data-seats="6">6-Max</button>
+        <button class="seg-btn" id="btnMode8Max" data-seats="8">8-Max</button>
+        <button class="seg-btn" id="btnMode9Max" data-seats="9">9-Max</button>
+      </div>
+      <label class="toggle-pill" title="Alternar entre baralho 4 cores (pro) e 2 cores (clássico)">
+        <input type="checkbox" id="fourColorToggle" checked />
+        <span>4 Cores</span>
+      </label>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- TAB 1: MESA GTO + MATRIZ 13x13 LADO A LADO -->
+    <section id="tab-ranges" class="tab-panel active" tabindex="0">
+      <!-- Top Visual Filter Bar: Formato + Stack + Fase ICM + Cenário + Bounty -->
+      <div class="control-strip">
+        <div class="control-group">
+          <span class="control-label">Formato do Torneio</span>
+          <div class="pill-row" id="formatPills">
+            <button class="pill-btn active" data-format="classic">Clássico</button>
+            <button class="pill-btn pill-bounty" data-format="pko">🎯 PKO Bounty</button>
+            <button class="pill-btn pill-bounty" data-format="mystery">🎁 Mystery Bounty</button>
+          </div>
+        </div>
+
+        <div class="control-group stack-control-group">
+          <div class="stack-header-row">
+            <span class="control-label">Stack Efetivo (1–100 BB)</span>
+            <div class="stack-num-wrap">
+              <input type="number" id="stackNumberInput" class="stack-num-input" min="1" max="100" step="1" value="30" aria-label="Stack em BB" />
+              <span>BB</span>
+            </div>
+          </div>
+          <div class="stack-slider-row">
+            <input type="range" id="stackSlider" class="stack-slider" min="1" max="100" step="1" value="30" />
+          </div>
+          <div class="pill-row" id="stackPills">
+            <button class="pill-btn" data-stack="5">5</button>
+            <button class="pill-btn" data-stack="10">10</button>
+            <button class="pill-btn" data-stack="15">15</button>
+            <button class="pill-btn" data-stack="20">20</button>
+            <button class="pill-btn active" data-stack="30">30</button>
+            <button class="pill-btn" data-stack="50">50</button>
+            <button class="pill-btn" data-stack="100">100</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Fase do Torneio (ICM)</span>
+          <div class="pill-row" id="stagePills">
+            <button class="pill-btn" data-stage="early">Início</button>
+            <button class="pill-btn active" data-stage="mid">Meio / Antes</button>
+            <button class="pill-btn pill-warn" data-stage="bubble">Bolha (ICM)</button>
+            <button class="pill-btn" data-stage="itm">ITM</button>
+            <button class="pill-btn pill-warn" data-stage="ft">Mesa Final</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">Cenário Pré-Flop</span>
+          <div class="pill-row" id="facingPills">
+            <button class="pill-btn active" data-facing="rfi">Open (RFI)</button>
+            <button class="pill-btn" data-facing="limp">vs Limp</button>
+            <button class="pill-btn" data-facing="raise">vs Open (Flat / 3-Bet)</button>
+            <button class="pill-btn" data-facing="3bet">vs 3-Bet</button>
+            <button class="pill-btn" data-facing="allin">vs All-in</button>
+          </div>
+        </div>
+
+        <div id="villainGroup" class="control-group hidden">
+          <span class="control-label">Posição do Vilão (Agressor)</span>
+          <div class="pill-row" id="villainPills"></div>
+        </div>
+
+        <!-- Bounty Expert Sub-bar (shown in PKO & Mystery) -->
+        <div id="bountyBar" class="bounty-subbar hidden">
+          <div class="control-group">
+            <span class="control-label">Cobertura de Stack (Bounty)</span>
+            <div class="pill-row" id="coveragePills">
+              <button class="pill-btn pill-bounty active" data-coverage="covering">🎯 Você Cobre (Caçador)</button>
+              <button class="pill-btn" data-coverage="symmetric">Stacks Parecidos</button>
+              <button class="pill-btn pill-warn" data-coverage="covered">⚠️ Você é Coberto (Alvo)</button>
+            </div>
+          </div>
+
+          <div class="control-group" id="bountyTierGroup">
+            <span class="control-label">Tamanho do Bounty</span>
+            <div class="pill-row" id="bountyTierPills">
+              <button class="pill-btn pill-bounty active" data-btier="1">1x (Inicial)</button>
+              <button class="pill-btn pill-bounty" data-btier="2">2x (Médio)</button>
+              <button class="pill-btn pill-bounty" data-btier="4">4x+ (Gigante / Envelope)</button>
+            </div>
+          </div>
+
+          <div class="bounty-power-pill" id="bountyPowerPill">
+            <span>Bounty Power</span>
+            <strong id="bountyPowerVal">+0 BB</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main 2-Column Workspace: Left (Oval Table + Actions + Hand EV) | Right (Big 13x13 Matrix) -->
+      <div class="workspace-grid">
+        <!-- LEFT COLUMN -->
+        <div class="left-stack">
+          <!-- Oval Table Panel -->
+          <div class="card-panel table-panel">
+            <div class="panel-top-row">
+              <span class="panel-kicker">MESA • CLIQUE NA SUA POSIÇÃO</span>
+              <span class="badge-pos" id="activePosBadge">UTG • 30 BB</span>
+            </div>
+
+            <div class="poker-oval" id="pokerOval">
+              <div class="oval-center">
+                <div class="oval-pot-main" id="gtoPotMain">1.5 bb</div>
+                <div class="oval-pot-sub" id="gtoPotSub">Meio / Antes • Open (RFI)</div>
+              </div>
+              <div id="gtoSeatsLayer"></div>
+            </div>
+
+            <div class="icm-banner" id="icmBanner">
+              Fase Meio / Antes Ativos: com antes no pote, roubar blinds das posições finais fica mais lucrativo.
+            </div>
+          </div>
+
+          <!-- GTO Actions Bar (Red / Green / Blue + Stacked Bar) -->
+          <div class="card-panel actions-panel">
+            <div class="panel-top-row">
+              <div class="actions-mode-toggle">
+                <button class="seg-btn active" id="btnActHand" data-actmode="hand">🎯 Mão (<span id="actHandTag">AA</span>)</button>
+                <button class="seg-btn" id="btnActRange" data-actmode="range">📊 Range Total (1.326)</button>
+              </div>
+              <span class="muted-sm" id="playableSummary">Range jogável: 14.0%</span>
+            </div>
+
+            <div class="gto-action-tiles">
+              <div class="gto-tile gto-tile-raise">
+                <div class="gto-tile-top" id="gtoRaiseLabel">Raise 2.2</div>
+                <div class="gto-tile-bottom">
+                  <span class="gto-tile-pct" id="gtoRaisePct">14.0%</span>
+                  <span class="gto-tile-combos"><strong id="gtoRaiseCombos">186</strong><small>combos</small></span>
+                </div>
+              </div>
+
+              <div class="gto-tile gto-tile-call">
+                <div class="gto-tile-top" id="gtoCallLabel">Flat / Call</div>
+                <div class="gto-tile-bottom">
+                  <span class="gto-tile-pct" id="gtoCallPct">0.0%</span>
+                  <span class="gto-tile-combos"><strong id="gtoCallCombos">0</strong><small>combos</small></span>
+                </div>
+              </div>
+
+              <div class="gto-tile gto-tile-fold">
+                <div class="gto-tile-top">Fold</div>
+                <div class="gto-tile-bottom">
+                  <span class="gto-tile-pct" id="gtoFoldPct">86.0%</span>
+                  <span class="gto-tile-combos"><strong id="gtoFoldCombos">1140</strong><small>combos</small></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="gto-stacked-bar">
+              <div class="gto-bar-seg gto-bar-raise" id="gtoBarRaise" style="width: 14%"></div>
+              <div class="gto-bar-seg gto-bar-call" id="gtoBarCall" style="width: 0%"></div>
+              <div class="gto-bar-seg gto-bar-fold" id="gtoBarFold" style="width: 86%"></div>
+            </div>
+          </div>
+
+          <!-- Selected Hand EV Card (GTO Wizard Bottom Card) + Baralho Selector -->
+          <div id="handDetailCard" class="hand-ev-card card-raise">
+            <div class="hand-ev-top">
+              <div class="hand-ev-left-tools">
+                <div class="hand-ev-pill" id="handDetailPill">A♠ A♥</div>
+                <button id="btnToggleDeck" class="mini-deck-btn" title="Escolher suas 2 cartas no baralho">🃏 Baralho</button>
+                <button id="btnDealRandom" class="mini-deck-btn" title="Sortear 2 cartas aleatórias">🎲</button>
+              </div>
+              <div class="hand-ev-meta">
+                <span id="handDetailRank">Top 0.6% • 6 combos</span>
+                <span id="handStudyBoard" class="hand-study-board hidden"></span>
+                <strong id="handDetailAction">RAISE 2.2 BB</strong>
+              </div>
+            </div>
+
+            <!-- Collapsible 52-card Deck Picker -->
+            <div id="inlineDeckBox" class="inline-deck-box hidden">
+              <div class="inline-deck-top">
+                <span id="deckPickStatus">Clique na 1ª carta da sua mão (Hero)</span>
+                <button id="btnCloseDeck" class="mini-deck-btn">Fechar ✕</button>
+              </div>
+              <div id="heroDeckPicker" class="deck-picker"></div>
+            </div>
+
+            <div class="hand-ev-rows">
+              <div class="hand-ev-row" id="evRowRaise">
+                <span id="evLabelRaise">Raise 2.2</span>
+                <strong id="evValRaise">+8.40 BB</strong>
+              </div>
+              <div class="hand-ev-row" id="evRowCall">
+                <span id="evLabelCall">Flat / Call</span>
+                <strong id="evValCall">+5.20 BB</strong>
+              </div>
+              <div class="hand-ev-row" id="evRowFold">
+                <span>Fold</span>
+                <strong>0.00 BB</strong>
+              </div>
+            </div>
+
+            <p class="hand-ev-note" id="handDetailNote">
+              Escolha suas 2 cartas no baralho ou clique em qualquer mão na matriz 13×13 para simular.
+            </p>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: BIG VISUAL 13x13 MATRIX -->
+        <div class="card-panel matrix-panel">
+          <div class="matrix-header">
+            <div>
+              <h2>Matriz Pré-Flop 13×13</h2>
+              <p class="muted-sm" id="matrixSubtitle">UTG • 30 BB • Meio / Antes • Open (RFI)</p>
+            </div>
+
+            <div class="legend">
+              <span class="legend-item"><i class="dot dot-shove"></i> All-in</span>
+              <span class="legend-item"><i class="dot dot-raise"></i> Open / 3-Bet</span>
+              <span class="legend-item"><i class="dot dot-call"></i> Flat / Call</span>
+              <span class="legend-item"><i class="dot dot-fold"></i> Fold</span>
+            </div>
+          </div>
+
+          <div class="matrix-filters" id="matrixFilters">
+            <button class="filter-chip active" data-filter="all">Todas (169)</button>
+            <button class="filter-chip" data-filter="playable">Só Jogáveis</button>
+            <button class="filter-chip" data-filter="pairs">Pares</button>
+            <button class="filter-chip" data-filter="suited">Suited (s)</button>
+            <button class="filter-chip" data-filter="broadway">Broadways</button>
+          </div>
+
+          <div class="matrix-wrapper">
+            <div id="rangeMatrix" class="range-matrix"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MODO TREINO (PRÉ-FLOP MTT) -->
+    <section id="tab-quiz" class="tab-panel" tabindex="0">
+      <div class="quiz-layout">
+        <div class="card-panel quiz-main">
+          <div class="quiz-top-header">
+            <div>
+              <h2>Treino pré-flop</h2>
+              <p class="muted-sm">MTT e Sit &amp; Go — open, flat, 3-bet, push/fold e ICM (bolha / mesa final).</p>
+            </div>
+            <div class="quiz-scoreboard">
+              <div class="score-pill">Acertos: <strong id="quizHits">0</strong>/<span id="quizTotal">0</span></div>
+              <div class="score-pill">Precisão: <strong id="quizAcc">0%</strong></div>
+              <div class="score-pill">Sequência: <strong id="quizStreak" class="accent">0</strong></div>
+              <button type="button" id="btnResetQuiz" class="score-pill score-pill-btn" title="Zerar estatísticas da sessão">Zerar</button>
+            </div>
+          </div>
+
+          <div class="quiz-toolbar">
+            <div class="quiz-toolbar-block">
+              <span class="control-label">Intensidade</span>
+              <div class="pill-row" id="quizDiffPills" role="group" aria-label="Intensidade do treino">
+                <button type="button" class="pill-btn active" data-qdiff="normal">Padrão</button>
+                <button type="button" class="pill-btn" data-qdiff="intensive">Marginais (~70%)</button>
+                <button type="button" class="pill-btn pill-warn" data-qdiff="onlyHard">Só spots difíceis</button>
+              </div>
+            </div>
+            <div class="quiz-toolbar-block">
+              <span class="control-label">Foco do drill</span>
+              <div class="pill-row quiz-mode-row" id="quizModePills" role="group" aria-label="Tipo de spot">
+                <button type="button" class="pill-btn active" data-qmode="all">Todos os spots</button>
+                <button type="button" class="pill-btn pill-bounty" data-qmode="bounty">PKO / Mystery</button>
+                <button type="button" class="pill-btn" data-qmode="pushfold">Push/fold (≤15 BB)</button>
+                <button type="button" class="pill-btn" data-qmode="icm">Bolha e FT (ICM)</button>
+                <button type="button" class="pill-btn" data-qmode="deep">Open / 3-bet (20–100 BB)</button>
+              </div>
+            </div>
+          </div>
+          <p class="quiz-kbd-hint muted-sm">Atalhos: <kbd>1</kbd> fold · <kbd>2</kbd> call · <kbd>3</kbd> raise · <kbd>4</kbd> shove · <kbd>Enter</kbd> próximo spot</p>
+
+          <!-- Mini Visual Table for the Quiz Spot -->
+          <div class="quiz-stage">
+            <div class="poker-oval poker-oval-sm" id="quizOval">
+              <div class="oval-center">
+                <div class="oval-pot-main" id="quizPotMain">1.5 bb</div>
+                <div class="oval-pot-sub" id="quizStageSub">Bolha (ICM)</div>
+              </div>
+              <div id="quizSeatsLayer"></div>
+            </div>
+
+            <div class="quiz-hand-box">
+              <div class="quiz-badges" id="quizMeta"></div>
+              <div class="quiz-cards-big" id="quizHeroCards"></div>
+              <p class="quiz-prompt" id="quizPrompt"></p>
+            </div>
+          </div>
+
+          <div class="quiz-actions" id="quizActions">
+            <button class="btn quiz-btn btn-q-fold" data-answer="fold">FOLD</button>
+            <button class="btn quiz-btn btn-q-call" data-answer="call">FLAT / CALL</button>
+            <button class="btn quiz-btn btn-q-raise" data-answer="raise">OPEN / 3-BET</button>
+            <button class="btn quiz-btn btn-q-shove" data-answer="shove">ALL-IN (SHOVE)</button>
+          </div>
+
+          <div id="quizFeedback" class="quiz-feedback hidden"></div>
+
+          <div class="quiz-next-row">
+            <button id="btnViewInMatrix" class="btn btn-ghost hidden">📊 Ver Spot na Matriz 13×13</button>
+            <button id="btnNextQuiz" class="btn btn-primary hidden">Próximo Spot →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p><strong>ApexEV</strong> — Hunt Maximum EV</p>
+    <p class="footer-sub">Ferramenta educacional de ranges pré-flop (clássico, PKO e Mystery). Não substitui leitura de campo ao vivo.</p>
+  </footer>
+
+  <script type="module" src="./src/ui/app.js"></script>
+</body>
+</html>
