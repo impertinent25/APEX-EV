@@ -1,4 +1,9 @@
-import { layoutFor, isCompactTableViewport, seatTransformFor } from './seatLayouts.js';
+import {
+  layoutFor,
+  isCompactTableViewport,
+  shouldUseArenaLayout,
+  seatTransformFor
+} from './seatLayouts.js';
 import { flyChipToPot, flyPotToWinners } from './chipFly.js';
 import { cardMarkup, formatChips, miniHandMarkup } from './cardsUi.js';
 import { isTurnLoopBusy, getThinkingSeat } from './turnLoop.js';
@@ -123,16 +128,22 @@ export function renderTable(ctx) {
   $('board').innerHTML = boardCards.map(c => cardMarkup(c)).join('');
 
   const felt = $('felt');
-  const compact =
-    isCompactTableViewport() ||
-    (typeof document !== 'undefined' && document.body?.classList?.contains('table-felt-tight'));
+  const compact = isCompactTableViewport();
+  let feltH = 380;
+  if (typeof document !== 'undefined') {
+    const raw = document.documentElement.style.getPropertyValue('--apex-felt-h');
+    const n = parseInt(raw, 10);
+    if (Number.isFinite(n)) feltH = n;
+  }
+  const arena = shouldUseArenaLayout({ feltH });
   felt.classList.toggle('felt--compact', compact);
+  felt.classList.toggle('felt--arena', arena && !compact);
   felt._fxIntensity = effectsCtx?.intensity || 'high';
   updatePotStackVisual($('potStack'), view.pot, view.bb);
   maybeFlyChips(view, felt, effectsCtx);
   maybeFlyPotToWinner(view, felt, effectsCtx, g.handNumber);
   felt.querySelectorAll('.seat, .dealer-btn').forEach(el => el.remove());
-  const xy = layoutFor(view.seatCount, { compact });
+  const xy = layoutFor(view.seatCount, { compact, arena: arena && !compact });
 
   for (const p of view.players) {
     if (p.eliminated && p.stack <= 0 && p.holeCards.length === 0) continue;
@@ -151,7 +162,7 @@ export function renderTable(ctx) {
     if (view.toAct === p.seat && !view.handOver && !thinking) el.classList.add('to-act');
     el.style.left = `${pos.x}%`;
     el.style.top = `${pos.y}%`;
-    el.style.transform = seatTransformFor(pos, { compact });
+    el.style.transform = seatTransformFor(pos, { compact, arena: arena && !compact });
     const revealHand = view.handOver && !p.folded && p.holeCards.length;
     const handHtml =
       p.isHero && !view.handOver

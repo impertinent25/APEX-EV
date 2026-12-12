@@ -54,6 +54,7 @@
   --apex-felt-w: min(860px, 86vw);
   --apex-felt-h: 360px;
   --apex-felt-stage-min: 200px;
+  --apex-seat-scale: 1;
 }
 .bet-strip {
   max-width: var(--dock-max);
@@ -464,6 +465,8 @@ body.felt-charcoal {
   min-width: 104px;
   box-shadow: 0 3px 12px rgba(0, 0, 0, 0.35);
   backdrop-filter: blur(8px);
+  transform: scale(var(--apex-seat-scale, 1));
+  transform-origin: center center;
 }
 .seat.hero .seat-pod {
   border-color: rgba(232, 185, 35, 0.5);
@@ -516,6 +519,13 @@ body.felt-charcoal {
   font-size: 0.5rem;
   max-width: 50px;
   line-height: 1.1;
+}
+.felt--arena .seat-pod {
+  min-width: 88px;
+  padding: 6px 8px 8px;
+}
+.felt--arena .seat:not(.hero) .seat-hand {
+  display: none;
 }
 .felt--compact .seat-stack {
   font-size: 0.54rem;
@@ -984,6 +994,7 @@ body.felt-charcoal {
 }
 #screen-table .felt-stage {
   flex: 1 1 0;
+  min-height: 0;
   min-height: max(180px, var(--apex-felt-stage-min, 200px));
   overflow: hidden;
   display: flex;
@@ -1168,3 +1179,22 @@ body.table-standalone:not(.table-legacy-lobby) #screen-lobby {
 }
 .table-standalone-hub:hover { text-decoration: underline; }
 .table-standalone-hint { font-size: 0.72rem; }
+
+@media (min-width: 960px) {
+  body.table-layout-wide:not(.table-viewport-narrow) .keyboard-hint,
+  body.table-layout-wide:not(.table-viewport-narrow) .pre-actions {
+    display: none !important;
+  }
+  body.table-layout-wide:not(.table-viewport-narrow) .hand-history:not([open]) .hand-history-list {
+    display: none;
+  }
+  body.table-layout-wide:not(.table-viewport-narrow) #screen-table .bottom-dock {
+    max-height: min(42vh, 420px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+  body.table-layout-wide:not(.table-viewport-narrow) #actionRailPresets {
+    display: none !important;
+  }
+}

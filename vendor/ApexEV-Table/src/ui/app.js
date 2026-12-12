@@ -445,6 +445,15 @@ function updateShowdownStrip(view) {
 function buildActionRailPresets(legalHero) {
   const rail = $('actionRailPresets');
   if (!rail) return;
+  if (
+    window.innerWidth >= 960 &&
+    !document.body.classList.contains('table-viewport-narrow')
+  ) {
+    rail.classList.add('hidden');
+    rail.innerHTML = '';
+    rail.setAttribute('aria-hidden', 'true');
+    return;
+  }
   const raise = legalHero?.find(a => a.type === 'raise');
   if (!raise || !g || spectatorMode) {
     rail.classList.add('hidden');

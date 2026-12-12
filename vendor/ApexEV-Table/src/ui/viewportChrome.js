@@ -3,6 +3,7 @@
 export const FELT_ASPECT = 1.72;
 export const FELT_MIN_H = 200;
 export const FELT_MAX_W = 860;
+export const FELT_MAX_W_DESKTOP = 920;
 export const FELT_COMFORT_H = 280;
 export const STAGE_PAD = 16;
 
@@ -10,12 +11,13 @@ export const STAGE_PAD = 16;
  * Retângulo máximo do oval dentro do palco (após padding), proporção largura:altura = FELT_ASPECT.
  * @param {number} stageW
  * @param {number} stageH
- * @param {{ maxH?: number }} [opts]
+ * @param {{ maxH?: number, maxW?: number }} [opts]
  */
 export function computeFeltFit(stageW, stageH, opts = {}) {
   const innerW = Math.max(0, stageW - STAGE_PAD * 2);
   const innerH = Math.max(0, stageH - STAGE_PAD * 2);
   const capH = opts.maxH != null ? Math.min(innerH, opts.maxH) : innerH;
+  const capW = opts.maxW ?? FELT_MAX_W;
 
   if (innerW <= 0 || innerH <= 0) {
     return { w: FELT_MIN_H * FELT_ASPECT, h: FELT_MIN_H };
@@ -28,8 +30,8 @@ export function computeFeltFit(stageW, stageH, opts = {}) {
     w = innerW;
     h = w / FELT_ASPECT;
   }
-  if (w > FELT_MAX_W) {
-    w = FELT_MAX_W;
+  if (w > capW) {
+    w = capW;
     h = w / FELT_ASPECT;
   }
   h = Math.max(FELT_MIN_H, Math.floor(h));
@@ -42,10 +44,12 @@ export function computeFeltFit(stageW, stageH, opts = {}) {
   return { w, h };
 }
 
+let lastLayoutSignature = '';
+
 export function syncTableViewportChrome($) {
-  if (typeof document === 'undefined') return;
+  if (typeof document === 'undefined') return false;
   const screen = $('screen-table');
-  if (!screen?.classList.contains('active')) return;
+  if (!screen?.classList.contains('active')) return false;
 
   const topbar = screen.querySelector('.table-topbar');
   const standalone = $('tableStandaloneBar');
@@ -60,14 +64,20 @@ export function syncTableViewportChrome($) {
   const chrome = Math.ceil(topH + dockH + 6);
 
   const vh = window.visualViewport?.height ?? window.innerHeight;
-  let feltBudget = Math.max(FELT_MIN_H, Math.floor(vh - chrome - 12));
-  const stageMin = Math.max(FELT_MIN_H, Math.min(feltBudget, Math.floor(vh * 0.38)));
+  const vw = window.innerWidth;
+  const feltBudget = Math.max(FELT_MIN_H, Math.floor(vh - chrome - 12));
+  const stageMin = Math.max(FELT_MIN_H, Math.min(feltBudget, Math.floor(vh * 0.32)));
 
   const stageRect = stageEl?.getBoundingClientRect();
-  const stageW = stageRect?.width ?? window.innerWidth;
+  const stageW = stageRect?.width ?? vw;
   const stageH = stageRect?.height ?? feltBudget;
-  const maxHCap = Math.min(stageH, Math.floor(vh * 0.58), feltBudget);
-  const { w: feltW, h: feltH } = computeFeltFit(stageW, stageH, { maxH: maxHCap });
+  const innerW = Math.max(0, stageW - STAGE_PAD * 2);
+  const maxW =
+    vw >= 960 ? Math.min(FELT_MAX_W_DESKTOP, Math.floor(innerW)) : FELT_MAX_W;
+  const maxHCap = Math.min(stageH, Math.floor(innerW / FELT_ASPECT));
+  const { w: feltW, h: feltH } = computeFeltFit(stageW, stageH, { maxH: maxHCap, maxW });
+
+  const seatScale = Math.min(1, Math.max(0.72, feltH / 380));
 
   const root = document.documentElement;
   root.style.setProperty('--apex-chrome', `${chrome}px`);
@@ -75,9 +85,10 @@ export function syncTableViewportChrome($) {
   root.style.setProperty('--apex-felt-w', `${feltW}px`);
   root.style.setProperty('--apex-felt-h', `${feltH}px`);
   root.style.setProperty('--apex-felt-stage-min', `${stageMin}px`);
+  root.style.setProperty('--apex-seat-scale', String(Number(seatScale.toFixed(3))));
   root.style.setProperty('--dock-max', `min(540px, calc(100vw - 16px))`);
 
-  const narrow = window.innerWidth <= 720 || vh <= 760;
+  const narrow = vw <= 720 || vh <= 760;
   const dockTight = feltH < FELT_COMFORT_H || chrome / vh > 0.44;
   const feltTight = feltH < 340;
   const feltCollapsed = feltH <= FELT_MIN_H + 8;
@@ -85,6 +96,10 @@ export function syncTableViewportChrome($) {
   document.body.classList.toggle('table-dock-tight', dockTight);
   document.body.classList.toggle('table-felt-tight', feltTight);
   document.body.classList.toggle('table-felt-collapsed', feltCollapsed);
+  document.body.classList.toggle(
+    'table-layout-wide',
+    vw >= 960 && !narrow
+  );
 
   const hist = $('handHistoryPanel');
   if (dockTight && hist?.open) hist.open = false;
@@ -92,6 +107,11 @@ export function syncTableViewportChrome($) {
   const strip = document.getElementById('blindsStrip');
   if (dockTight) strip?.classList.add('hidden');
   else strip?.classList.remove('hidden');
+
+  const sig = `${feltW}x${feltH}|${narrow}|${feltTight}|${dockTight}`;
+  const changed = sig !== lastLayoutSignature;
+  lastLayoutSignature = sig;
+  return changed;
 }
 
 export function installTableViewportObservers($, { onResize } = {}) {
@@ -101,10 +121,12 @@ export function installTableViewportObservers($, { onResize } = {}) {
 
   let debounceT;
   const fire = () => {
-    syncTableViewportChrome($);
+    const layoutChanged = syncTableViewportChrome($);
     if (!onResize) return;
     clearTimeout(debounceT);
-    debounceT = setTimeout(() => onResize(), 90);
+    debounceT = setTimeout(() => {
+      if (layoutChanged || screen.classList.contains('active')) onResize();
+    }, 90);
   };
 
   const ro = new ResizeObserver(() => fire());

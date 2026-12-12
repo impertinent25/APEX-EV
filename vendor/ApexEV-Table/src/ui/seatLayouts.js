@@ -18,6 +18,16 @@ export const SEAT_XY_6 = [
   { x: 86, y: 72 }
 ];
 
+/** 6-max borda externa (popup desktop / felt médio). */
+export const SEAT_XY_6_ARENA = [
+  { x: 50, y: 92 },
+  { x: 8, y: 74 },
+  { x: 8, y: 38 },
+  { x: 50, y: 8 },
+  { x: 92, y: 38 },
+  { x: 92, y: 74 }
+];
+
 /** 9-max arena: herói baixo, dois no topo. */
 export const SEAT_XY_9 = [
   { x: 50, y: 91 },
@@ -29,6 +39,18 @@ export const SEAT_XY_9 = [
   { x: 88, y: 30 },
   { x: 90, y: 56 },
   { x: 85, y: 80 }
+];
+
+export const SEAT_XY_9_ARENA = [
+  { x: 50, y: 92 },
+  { x: 8, y: 82 },
+  { x: 8, y: 58 },
+  { x: 8, y: 34 },
+  { x: 32, y: 8 },
+  { x: 68, y: 8 },
+  { x: 92, y: 34 },
+  { x: 92, y: 58 },
+  { x: 92, y: 82 }
 ];
 
 export const SEAT_XY_9_COMPACT = [
@@ -53,21 +75,36 @@ export function isCompactTableViewport() {
   return false;
 }
 
-export function layoutFor(seatCount, { compact = false } = {}) {
+export function shouldUseArenaLayout({ feltH = 380, viewportW } = {}) {
+  if (isCompactTableViewport()) return false;
+  const w = viewportW ?? (typeof window !== 'undefined' ? window.innerWidth : 1280);
+  if (w >= 960) return true;
+  return feltH < 420;
+}
+
+export function layoutFor(seatCount, { compact = false, arena = false } = {}) {
   if (compact) {
     return seatCount === 9 ? SEAT_XY_9_COMPACT : SEAT_XY_6_COMPACT;
+  }
+  if (arena) {
+    return seatCount === 9 ? SEAT_XY_9_ARENA : SEAT_XY_6_ARENA;
   }
   return seatCount === 9 ? SEAT_XY_9 : SEAT_XY_6;
 }
 
-/** Ancora o pod na borda do felt em telas estreitas (evita invadir o centro). */
-export function seatTransformFor(pos, { compact = false } = {}) {
-  if (!compact) return 'translate(-50%, -50%)';
+/** Ancora o pod na borda do felt (compact / arena). */
+export function seatTransformFor(pos, { compact = false, arena = false } = {}) {
+  const edge = compact || arena;
+  if (!edge) return 'translate(-50%, -50%)';
   let tx = '-50%';
   let ty = '-50%';
-  if (pos.x <= 14) tx = '0';
-  else if (pos.x >= 86) tx = '-100%';
-  if (pos.y <= 12) ty = '0';
-  else if (pos.y >= 88) ty = '-100%';
+  const leftEdge = arena ? 10 : 14;
+  const rightEdge = arena ? 90 : 86;
+  const topEdge = arena ? 10 : 12;
+  const bottomEdge = arena ? 90 : 88;
+  if (pos.x <= leftEdge) tx = '0';
+  else if (pos.x >= rightEdge) tx = '-100%';
+  if (pos.y <= topEdge) ty = '0';
+  else if (pos.y >= bottomEdge) ty = '-100%';
   return `translate(${tx}, ${ty})`;
 }
