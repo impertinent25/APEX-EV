@@ -51,6 +51,9 @@
   --dock-max: min(540px, calc(100vw - 16px));
   --apex-chrome: 280px;
   --apex-felt-max-h: 420px;
+  --apex-felt-w: min(860px, 86vw);
+  --apex-felt-h: 360px;
+  --apex-felt-stage-min: 200px;
 }
 .bet-strip {
   max-width: var(--dock-max);
@@ -268,14 +271,15 @@
 }
 .pre-actions label { cursor: pointer; }
 .sound-toggle { font-size: 0.75rem; color: var(--muted); }
-.felt-stage {
-  flex: 1; display: flex; align-items: center; justify-content: center;
-  padding: 8px 12px 0; min-height: 0;
-}
 .felt-outer {
   position: relative;
-  padding: 18px;
-  overflow: visible;
+  box-sizing: border-box;
+  width: var(--apex-felt-w, min(860px, 86vw));
+  height: var(--apex-felt-h, 360px);
+  max-width: 100%;
+  margin: 0 auto;
+  padding: clamp(10px, 2vw, 18px);
+  overflow: hidden;
   border-radius: 50% / 42%;
   background: linear-gradient(145deg, #4a3528 0%, var(--rail) 35%, var(--rail-deep) 100%);
   box-shadow:
@@ -298,11 +302,10 @@
 }
 .felt {
   position: relative;
+  box-sizing: border-box;
   overflow: hidden;
-  width: min(100%, calc(var(--apex-felt-max-h, 280px) * 1.72), 86vw, 860px);
-  aspect-ratio: 16 / 9;
-  max-height: min(54vh, var(--apex-felt-max-h, 420px));
-  min-height: min(200px, var(--apex-felt-max-h, 280px));
+  width: 100%;
+  height: 100%;
   border-radius: 50% / 42%;
   background:
     radial-gradient(ellipse 55% 40% at 50% 38%, rgba(255,255,255,0.09) 0%, transparent 50%),
@@ -981,12 +984,12 @@ body.felt-charcoal {
 }
 #screen-table .felt-stage {
   flex: 1 1 0;
-  min-height: max(200px, var(--apex-felt-stage-min, 240px));
+  min-height: max(180px, var(--apex-felt-stage-min, 200px));
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0 clamp(10px, 3vw, 24px);
+  padding: 4px clamp(8px, 2vw, 20px) 0;
 }
 #screen-table .bottom-dock {
   flex-shrink: 0;
@@ -997,8 +1000,7 @@ body.table-viewport-narrow .table-topbar-start {
   flex: 1 1 100%;
 }
 body.table-viewport-narrow .felt-outer {
-  padding: clamp(6px, 2vw, 14px);
-  width: min(100%, calc(var(--apex-felt-max-h, 360px) * 1.5));
+  padding: clamp(6px, 2vw, 12px);
 }
 body.table-viewport-narrow .table-standalone-hint {
   display: none;
@@ -1097,18 +1099,6 @@ body.table-dock-tight .blinds-strip {
   .hero-cards .pcard-lg { width: 36px; height: 48px; }
   .felt-stage {
     padding: 2px 6px 0;
-  }
-  .felt-outer {
-    padding: clamp(6px, 1.8vw, 10px);
-    width: min(100%, calc(var(--apex-felt-max-h, 320px) * 1.45));
-    margin: 0 auto;
-    box-sizing: border-box;
-  }
-  .felt {
-    width: 100%;
-    max-width: 100%;
-    aspect-ratio: 1.12 / 1;
-    max-height: var(--apex-felt-max-h, 320px);
   }
   .bottom-dock {
     padding: 8px 10px max(12px, env(safe-area-inset-bottom, 10px));

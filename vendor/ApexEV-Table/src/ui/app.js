@@ -472,7 +472,7 @@ function show(screen) {
   $('screen-table').classList.toggle('active', screen === 'table');
   if (screen === 'lobby') refreshReplayLobbyButton();
   syncTableRefLayout();
-  if (screen === 'table') requestAnimationFrame(() => syncTableViewportChrome($));
+  if (screen === 'table') scheduleViewportSyncAfterLayout();
 }
 
 async function loadSngConfig() {
@@ -569,12 +569,20 @@ async function startBounty(preset) {
   beginTable();
 }
 
+function scheduleViewportSyncAfterLayout() {
+  requestAnimationFrame(() => {
+    syncTableViewportChrome($);
+    requestAnimationFrame(() => syncTableViewportChrome($));
+  });
+}
+
 function beginTable() {
   show('table');
   $('betSizingDock')?.classList.add('hidden');
   betSizing.reset();
   $('coachDrawer').classList.remove('open');
   dealNext();
+  scheduleViewportSyncAfterLayout();
 }
 
 async function probeOnlineServer() {
@@ -1390,10 +1398,7 @@ function init() {
   loadSngConfig().then(async cfg => {
     sngLevels = cfg;
     if (await tryAutoLaunchFromUrl()) {
-      requestAnimationFrame(() => {
-        syncTableViewportChrome($);
-        requestAnimationFrame(() => syncTableViewportChrome($));
-      });
+      scheduleViewportSyncAfterLayout();
       return;
     }
     renderLobbyList();

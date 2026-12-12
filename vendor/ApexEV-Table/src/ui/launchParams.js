@@ -44,4 +44,4 @@ export function buildTableLaunchUrl(opts, basePath = '/table/') {
 }
 
 export const TABLE_POPUP_FEATURES =
-  'popup=yes,width=1320,height=900,menubar=no,toolbar=no,location=yes,status=no,resizable=yes,scrollbars=no';
+  'popup=yes,width=1400,height=900,menubar=no,toolbar=no,location=yes,status=no,resizable=yes,scrollbars=no';
